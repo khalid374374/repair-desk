@@ -71,7 +71,7 @@
     } catch (e) { here = { bssid: '' }; }
     if (window.Courier) Courier.paint();
   }
-  // الموقع وقت الزرار بس (مش طول اليوم)
+  // الموقع وقت الزرار بس (مش طول اليوم)، ووهو معاه طلب في الطريق (link.js sendLoc)
   async function locate() {
     if (N()) { try { return await N().here({ loc: true }); } catch (e) { return {}; } }
     return new Promise(res => { if (!navigator.geolocation) return res({}); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, mock: false }), () => res({}), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }); });
@@ -125,5 +125,5 @@
     if (a === 'out' || a === 'break') return send(a, {});
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshHere(true); });
-  window.Att = { html, done, refreshHere, busy: () => busy };
+  window.Att = { html, done, refreshHere, locate, busy: () => busy };
 })();

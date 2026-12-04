@@ -64,20 +64,39 @@
   /* tt: عنوان الإعلان بسطوره لكل منتج (خالد 2026-11-27: "عايز أكسر الكلام"). { <id>: 'سطر\nسطر' } لحد 3 سطور، وفاضي = اسم المنتج.
      ده كلام مش شكل، فبيظهر زي ما هو في البانر والإعلانات */
   function ttClean(v) { var o = {}, n = 0; if (!v || typeof v !== 'object') return o; for (var k in v) { if (n >= 60 || !PID.test(k)) continue; var t = String(v[k] == null ? '' : v[k]).replace(/\r/g, '').split('\n').map(function (x) { return x.trim().slice(0, 40); }).filter(Boolean).slice(0, 3).join('\n'); if (t) { o[k] = t; n++; } } return o; }
+  /* tc: كلمة (أو أكتر) ملوّنة في العنوان لكل منتج (خالد 2026-12-03: "اقدر الون كلمه معينه"). { <id>: { <الكلمة>: y|g|r|b } } لحد 8 كلمات.
+     بالكلمة نفسها مش برقمها، فلو العنوان اتعدّل اللون بيفضل على نفس الكلمة، والكلمة اللي اتشالت مالهاش أثر. ده كلام زي tt: واحد في كل الأماكن */
+  var HW = { y: '#ffd36b', g: '#7ef0b0', r: '#ff8fa3', b: '#8fd3ff' };
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function tcOne(src) { var w = {}, c = 0, x, t; if (!src || typeof src !== 'object') return null; for (x in src) { if (!own(src, x)) continue; t = String(x).trim(); if (c >= 8 || !t || t.length > 40 || /\s/.test(t) || !own(HW, src[x])) continue; w[t] = src[x]; c++; } return c ? w : null; }
+  function tcClean(v) { var o = {}, n = 0, k, w; if (!v || typeof v !== 'object') return o; for (k in v) { if (!own(v, k) || n >= 60 || !PID.test(k)) continue; w = tcOne(v[k]); if (w) { o[k] = w; n++; } } return o; }
+  function hwLine(s, m) { return String(s).split(/(\s+)/).map(function (p) { return m && own(m, p) ? '<span class="pst-hw" style="--hw:' + HW[m[p]] + '">' + esc(p) + '</span>' : esc(p); }).join(''); }
   /* شكل كل منتج لوحده = اللي اتغيّر عن الشكل العام بس (خالد 2026-11-28: "صورة المنتج بتفضل تتحرك، عايز أثبّتها"):
      كان بيتحفظ نسخة كاملة من كل المفاتيح، فأي تعديل على "الكل" (زي الصورة ثابتة) مابيوصلش لأي منتج ليه شكل لوحده.
      دلوقتي بنحفظ الفرق بس، والنسخ الكاملة القديمة بتتحوّل لفرق لوحدها (نفس الشكل بالظبط). منتج مفيش فرق = مالوش شكل لوحده */
+  // مقاسات منتج = مقاسات "الكل" لكل جهاز، إلا الأجهزة اللي ليها مقاسات لوحدها في ov
+  function layMix(base, own) { var o = {}, b = lay(base), w = own && typeof own === 'object' ? own : {}; for (var i = 0; i < DEVS.length; i++) o[DEVS[i]] = Object.prototype.hasOwnProperty.call(w, DEVS[i]) ? w[DEVS[i]] : b[DEVS[i]]; return o; }
   function ovOf(src, base) {
     var ov = {}, n = 0; src = src && typeof src === 'object' ? src : {};
     for (var k in src) { if (n >= 30 || !PID.test(k) || !src[k] || typeof src[k] !== 'object') continue; var mix = {}, i, d = {}, any = false;
       for (i = 0; i < KEYS.length; i++) mix[KEYS[i]] = KEYS[i] in src[k] ? src[k][KEYS[i]] : base[KEYS[i]];
-      var full = style(mix); for (i = 0; i < KEYS.length; i++) { var key = KEYS[i]; if (JSON.stringify(full[key]) !== JSON.stringify(base[key])) { d[key] = full[key]; any = true; } }
+      mix.lay = layMix(base.lay, src[k].lay);
+      var full = style(mix); for (i = 0; i < KEYS.length; i++) { var key = KEYS[i]; if (key === 'lay') continue; if (JSON.stringify(full[key]) !== JSON.stringify(base[key])) { d[key] = full[key]; any = true; } }
+      /* المقاسات لكل جهاز لوحده (خالد 2026-12-03: "اقدر احدد مقاس للكمبيوتر والتليفون... متاثرش ع التانية"): كانت بتتحفظ كلها مع بعض،
+         فتعديل الموبايل لمنتج كان بيقفل الكمبيوتر بتاعه كمان عن تعديلات "كل العروض". دلوقتي الجهاز اللي زي "الكل" مابيتحفظش (بيمشي وراه) */
+      var dl = {}, nl = 0; for (i = 0; i < DEVS.length; i++) { var dv = DEVS[i]; if (JSON.stringify(full.lay[dv]) !== JSON.stringify(base.lay[dv])) { dl[dv] = full.lay[dv]; nl++; } }
+      if (nl) { d.lay = dl; any = true; }
       if (d.col === 'custom' || (full.col === 'custom' && ('c1' in d || 'c2' in d))) { d.col = 'custom'; d.c1 = full.c1; d.c2 = full.c2; }   // اللون من عندك محتاج الاتنين
       if (any) { ov[k] = d; n++; } }
     return ov;
   }
   // تصميم مكان إعلان (جانبي / عريض): شكل + ov بتاعه، أو null = زي البانر
   function adOne(x) { if (!x || typeof x !== 'object') return null; var o = style(x); o.ov = ovOf(x.ov, o); return o; }
+  /* hid: إعلانات اتحذفت من مكان واحد بس (خالد 2026-12-03: "احذف إعلان واحد بس من مكان معين"): { b: البانر الكبير، s: الإعلانين اللي جنبه، w: العريض }
+     كل واحد قايمة: id المنتج، أو 'img:<صورة>' لإعلان صورة في البانر. العرض والخصم بيفضلوا زي ما هم، والمحذوف بيرجع بـ "↺ رجّعه" */
+  var HID = /^(img:poster-[0-9a-f]{8}\.(webp|jpg|png)|[\w-]{1,40})$/;
+  function hidClean(v) { var o = { b: [], s: [], w: [] }; if (!v || typeof v !== 'object') return o; ['b', 's', 'w'].forEach(function (k) { var l = Object.prototype.toString.call(v[k]) === '[object Array]' ? v[k] : []; l.forEach(function (x) { x = String(x); if (HID.test(x) && o[k].indexOf(x) < 0 && o[k].length < 60) o[k].push(x); }); }); return o; }
+  function hidden(bn, place, key) { var h = bn && bn.hid && bn.hid[place]; return !!(h && h.indexOf(key) >= 0); }
   function clean(bn) {
     bn = bn && typeof bn === 'object' ? bn : {};
     var ps = (Object.prototype.toString.call(bn.ps) === '[object Array]' ? bn.ps : []).filter(function (x) { return x && IMG.test(x.im); }).slice(0, 5)
@@ -86,12 +105,14 @@
     var out = style(bn), ov = ovOf(bn.ov, out);
     out.tt = ttClean(bn.tt); out.pm = bn.st === 'img' || bn.pm === 'only' ? 'only' : 'mix'; out.ps = ps; out.rot = [0, 3, 5, 8].indexOf(+bn.rot) >= 0 ? +bn.rot : 5; out.ov = ov;
     var ad = bn.ad && typeof bn.ad === 'object' ? bn.ad : {}; out.ad = { s: adOne(ad.s), w: adOne(ad.w) };
+    out.hid = hidClean(bn.hid);
+    out.tc = tcClean(bn.tc);
     return out;
   }
   // شكل عرض معيّن: لو ليه شكل لوحده (ov) بيتطبق، وإلا شكل كل العروض
-  function forP(bn, id) { var b = clean(bn), o = id && b.ov[id]; if (!o) return b; var r = {}, k; for (k in b) r[k] = b[k]; for (k in o) r[k] = o[k]; var st = style(r); for (k in st) r[k] = st[k]; return r; }
+  function forP(bn, id) { var b = clean(bn), o = id && b.ov[id]; if (!o) return b; var r = {}, k; for (k in b) r[k] = b[k]; for (k in o) r[k] = o[k]; r.lay = layMix(b.lay, o.lay); var st = style(r); for (k in st) r[k] = st[k]; return r; }
   // الشكل اللي الإعلان (mode: s جانبي / w عريض) بيترسم بيه: تصميمه لو ليه، وإلا البانر. العنوان بسطوره (tt) واحد لكل الأماكن
-  function adBn(bn, mode) { var b = clean(bn), a = b.ad && b.ad[mode]; if (!a) return b; var r = {}, k; for (k in a) r[k] = a[k]; r.tt = b.tt; r.ps = []; r.ad = { s: null, w: null }; return r; }
+  function adBn(bn, mode) { var b = clean(bn), a = b.ad && b.ad[mode]; if (!a) return b; var r = {}, k; for (k in a) r[k] = a[k]; r.tt = b.tt; r.tc = b.tc; r.ps = []; r.ad = { s: null, w: null }; return r; }
   function forAd(bn, mode, id) { return forP(adBn(bn, mode), id); }
   function on(bn) { return clean(bn).st !== 'card'; }
   // البوسترات الصور: [{ im: اسم الصورة، go: 'p:<منتج>' | 'c:<قسم>' | 'g:<صفحة>' | '' (العروض) }]
@@ -111,6 +132,7 @@
   function html(bn, d) {
     var b = style(bn && bn.ov ? bn : clean(bn)), stk = '', sc = b.skc ? ' sc-' + b.skc : '';
     var tt = d.id && bn && bn.tt && Object.prototype.hasOwnProperty.call(bn.tt, d.id) ? ttClean({ x: bn.tt[d.id] }).x || '' : '';   // عنوان بسطوره (tt)
+    var hw = d.id && bn && bn.tc && own(bn.tc, d.id) ? tcOne(bn.tc[d.id]) : null;   // كلمات ملوّنة (tc)
     // الستيكر: الكلمة صغيرة فوق والرقم كبير تحت. الشكل تلقائي (الخصم دايرة، وفّر مستطيل بكيرف، الكلمة بس شريطة) أو اللي المحل اختاره
     var shape = function (auto) { var s = b.sks || auto; return s === 'rect' ? ' amt' : s === 'tag' ? ' tag' : s === 'glass' ? ' gls' : ''; };   // glass: كبسولة شفافة (خالد 2026-11-27 من الإعلان الجانبي القديم)
     if (b.stk === 'pct' && d.pct > 0) stk = '<span class="pst-stk' + shape('circle') + sc + '"><span class="pst-stt"><small>' + esc(b.skw || 'خصم') + '</small><b dir="ltr">' + Math.round(d.pct) + '%</b></span></span>';
@@ -122,7 +144,7 @@
       : b.st === 'p5' ? '<span class="pst-bub" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>'
       : b.st === 'p6' ? '<span class="pst-ring" aria-hidden="true"></span><span class="pst-core" aria-hidden="true"></span>' : '';
     return '<span class="pst-bg" aria-hidden="true"></span>' + extra
-      + '<span class="pst-copy"><small class="pst-sub">⚡ ' + esc(d.sub || 'عرض لفترة محدودة') + '</small>' + (tt ? '<b class="pst-h mt" style="--ln:' + tt.split('\n').length + '">' + tt.split('\n').map(esc).join('<br>') + '</b>' : '<b class="pst-h">' + esc(d.name) + '</b>')
+      + '<span class="pst-copy"><small class="pst-sub">⚡ ' + esc(d.sub || 'عرض لفترة محدودة') + '</small>' + (tt ? '<b class="pst-h mt" style="--ln:' + tt.split('\n').length + '">' + tt.split('\n').map(function (l) { return hwLine(l, hw); }).join('<br>') + '</b>' : '<b class="pst-h">' + hwLine(d.name, hw) + '</b>')
       + '<span class="pst-pr"><strong>' + d.price + '</strong>' + (d.was && b.was ? '<s>' + d.was + '</s>' : '') + '</span>'
       + (d.timer && b.tm ? '<span class="pst-tm">' + d.timer + '</span>' : '')
       + '<span class="pst-cta">' + esc(b.cta || 'اطلب دلوقتي') + ' ←</span></span>'
@@ -140,7 +162,29 @@
       if (!have || need <= have + px) break;
       k = Math.max(0.55, k * Math.max(0.9, have / need) - 0.005); el.style.setProperty('--fitk', k.toFixed(3)); if (k <= 0.55) break;
     }
+    keepIn(el);
     return k;
+  }
+  /* حاجة اتسحبت برّه البانر بترجع جواه (خالد 2026-12-03: "الاستيكر مش بيتحط"): الستيكر في "نقط ونجمة" مكانه من تحت وفي باقي الأشكال من فوق،
+     فالستيكر اللي اتسحب لفوق على "نقط ونجمة" كان بيطلع برّه البانر لما المنتج ياخد شكل تاني. الستيكر لازم يبان كله، والباقي نصه على الأقل.
+     بيتحسب من الأول كل مرة (من غير ما يتراكم)، وفي المتجر والكاشير بنفس الطريقة */
+  function keepIn(el) {
+    var P = el.getBoundingClientRect(); if (!P.width || !P.height) return;
+    var px = el.offsetWidth ? P.width / el.offsetWidth : 1, L = el.querySelectorAll('.pst-stk, .pst-sub, .pst-h, .pst-pr, .pst-tm, .pst-cta, .pst-prod'), i;
+    for (i = 0; i < L.length; i++) L[i].style.translate = '';
+    for (i = 0; i < L.length; i++) {
+      var e = L[i], r = e.getBoundingClientRect(), dx = 0, dy = 0; if (!r.width || !r.height) continue;
+      if (/pst-stk/.test(e.className)) {   // كله جوه (والنطة بتكبّره شوية فبنسيب هامش)
+        var t = Math.min(r.width, r.height) * 0.08;
+        if (r.top < P.top - t) dy = P.top - r.top; else if (r.bottom > P.bottom + t) dy = P.bottom - r.bottom;
+        if (r.left < P.left - t) dx = P.left - r.left; else if (r.right > P.right + t) dx = P.right - r.right;
+      } else {   // نصه على الأقل جوه
+        var cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+        if (cy < P.top) dy = P.top - cy; else if (cy > P.bottom) dy = P.bottom - cy;
+        if (cx < P.left) dx = P.left - cx; else if (cx > P.right) dx = P.right - cx;
+      }
+      if (dx || dy) e.style.translate = 'calc(var(--lx) * var(--ux) + ' + (dx / px).toFixed(1) + 'px) calc(var(--ly) * var(--uy) + ' + (dy / px).toFixed(1) + 'px)';
+    }
   }
   /* سعر المنتج والخصم والبيانات اللي البوستر بيترسم بيها، من منتج الكتالوج (p من catalog.json). نفس الدوال في المتجر ومعاينة الكاشير
      (خالد 2026-11-27: الإعلان في الكاشير كان بيبيّن 400 و"من المحل" وصورة سماعة، والمتجر 399 و"قطع غيار" و🛠، علشان الكاشير كان بيحسبها لوحده).
@@ -154,5 +198,5 @@
     return { id: p.id, name: p.n, pic: h.pic(p), img: !!(p.img && p.img[0]), price: h.money(e.pr), was: e.was ? '<span class="num">' + h.fm(e.was) + '</span>' : '', pct: e.pct || 0,
       save: e.was && e.was > e.pr ? h.money(e.was - e.pr) : '', timer: e.end ? h.cd(e.end) : '', sub: h.ad ? (e.pct ? (h.dealT || '') : (c.n || 'من المحل')) : (h.dealT || '') };
   }
-  W.RdPoster = { DESK: DESK, adBn: adBn, forAd: forAd, ttClean: ttClean, offOn: offOn, eff: eff, pdata: pdata, DEVS: DEVS, AD: AD, clean: clean, fit: fit, style: style, forP: forP, KEYS: KEYS, on: on, imgs: imgs, goOf: goOf, PAGES: PAGES, attrs: attrs, html: html, PAL: PAL, DEF: DEF, STYLES: STYLES, ELS: ELS, lay: lay };
+  W.RdPoster = { HW: HW, tcClean: tcClean, hidClean: hidClean, hidden: hidden, DESK: DESK, adBn: adBn, forAd: forAd, ttClean: ttClean, offOn: offOn, eff: eff, pdata: pdata, DEVS: DEVS, AD: AD, clean: clean, fit: fit, style: style, forP: forP, KEYS: KEYS, on: on, imgs: imgs, goOf: goOf, PAGES: PAGES, attrs: attrs, html: html, PAL: PAL, DEF: DEF, STYLES: STYLES, ELS: ELS, lay: lay };
 })(window);

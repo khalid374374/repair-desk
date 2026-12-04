@@ -139,9 +139,15 @@
   const PK = 'rdo_pending';
   const pendList = () => { try { const a = JSON.parse(store.get(PK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const pendSave = a => store.set(PK, a.length ? JSON.stringify(a.slice(-50)) : '');
+  /* النت قطع بعد ما الطلب وصل السيرفر (خريطة الغلطات 2026-12-03): الموبايل بيقول "مفيش نت" فبيدوس تاني، والكاشير كان بيسجّل الاستلام
+     أو البيع مرتين. نفس الطلب بعد فشل النت بيتبعت بنفس العلامة (cid)، والكاشير بيسجّله مرة واحدة */
+  let lastFail = null;
   async function submit(op, label) {
     const token = store.get('rdo_token'); if (!token) return { error: 'الموبايل مش مربوط' };
+    const sig = JSON.stringify(op), cid = lastFail && lastFail.sig === sig && Date.now() - lastFail.at < 15 * 60000 ? lastFail.cid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    op = { ...op, cid };
     const r = await gw({ action: 'op-submit', mtoken: token, op });
+    if (r.error && r.net) lastFail = { sig, cid, at: Date.now() }; else if (!r.error) lastFail = null;
     if (r.gone) { forget('الكاشير فصل الموبايل ده. اربطه تاني.'); return { error: r.error }; }
     if (r.error) return { error: r.net ? 'مفيش نت. جرّب تاني.' : r.error };
     pendSave(pendList().concat([{ id: r.id, kind: op.kind, label: String(label || '').slice(0, 60), at: Date.now(), status: 'pending' }]));

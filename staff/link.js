@@ -32,7 +32,7 @@
       const kind = r.kind === 'emp' ? 'emp' : 'courier'; store.set('rdc_kind', kind);
       const d = r.data ? { ...r.data, kind } : { v: 1, kind, name: r.name || '', orders: [], done: [], cash: 0, today: { done: 0, cash: 0 }, at: 0, empty: true };
       Courier.load(d); native(d.att);
-      checkOps();
+      checkOps(); sendLoc();
     } finally { loading = false; if (again) setTimeout(refresh, 300); }
   }
   // الجزء اللي شغال في الخلفية (AttService.java): المفتاح، واي فاي المحل، ومواعيد الورديات علشان يسجّل لوحده
@@ -133,6 +133,50 @@
     requestAnimationFrame(loop);
   }
   function stopScan() { scanning = false; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } const v = $('#pair-video'); if (v) { v.hidden = true; v.srcObject = null; } const b = $('#pair-scan'); if (b) b.hidden = false; }
+  /* ---------- مكانه للعميل (الموتوسيكل بيقرب، خالد 2026-12-04، الموك أب اتوافق عليه) ----------
+     بس وهو معاه طلب "في الطريق" والتطبيق مفتوح قدامه، مرة كل 30 ثانية. السيرفر بيحطه على طلباته اللي معاه بس، والعميل بيشوفه لحد ما يستلم.
+     من غير موقع (مقفول / من غير إذن / موقع مزيّف) مابيبعتش حاجة، وصفحة العميل بتقول "مع المندوب، في الطريق" من غير خريطة. */
+  let locAt = 0, locBusy = false;
+  /* الإذن (خالد 2026-12-04: "يطلبه مرة واحدة أول طلب، ولو رفض يبقى في الإعدادات متاح يفعّلها"):
+     أول مرة يبقى معاه طلب في السكة والموقع مش مسموح = نافذة بتشرح وزرار "تمام" بيطلب الإذن، مرة واحدة بس (rdc_locask).
+     بعدها من ⚙ (app.js locSheet). rdc_loc = 'off' لو هو قفله بنفسه من الإعدادات */
+  const NAT = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RdAtt) || null;
+  async function locState() {
+    if (store.get('rdc_loc') === 'off') return { off: true };
+    const N = NAT(); if (!N) return { ok: true, web: true };   // المتصفح: الطلب نفسه بيسأل
+    try { const s = await N.status(); return { ok: !!(s.fine && s.locOn), fine: !!s.fine, locOn: !!s.locOn }; } catch (e) { return { ok: false }; }
+  }
+  // "فعّل": الإذن (ولو اترفض قبل كده = صفحة إذونات التطبيق، لأن أندرويد مابيسألش تاني)، وبعده GPS لو مقفول
+  async function enableLoc(first) {
+    store.set('rdc_loc', '');
+    const N = NAT(); if (!N) { try { if (window.Att && Att.locate) await Att.locate(); } catch (e) {} return locState(); }
+    let s = await locState();
+    if (!s.fine) {
+      if (!first && store.get('rdc_locden')) { try { await N.ask({ which: 'app' }); } catch (e) {} return { app: true }; }
+      try { await N.ask({ which: 'fine' }); } catch (e) {}
+      for (let i = 0; i < 40 && !s.fine; i++) { await new Promise(r => setTimeout(r, 500)); s = await locState(); if (s.off) return s; }
+      if (!s.fine) { store.set('rdc_locden', '1'); return s; }
+      store.set('rdc_locden', '');
+    }
+    if (!s.locOn) { try { await N.ask({ which: 'loc' }); } catch (e) {} }
+    locAt = 0; setTimeout(sendLoc, 1500);
+    return locState();
+  }
+  const hasOut = () => { const D = window.Courier && Courier.data(); return store.get('rdc_kind') !== 'emp' && !!D && Array.isArray(D.orders) && D.orders.some(o => o && o.st === 'out'); };
+  async function sendLoc() {
+    const token = store.get('rdc_token');
+    if (locBusy || !token || document.visibilityState !== 'visible' || !hasOut() || Date.now() - locAt < 28000) return;
+    locBusy = true; locAt = Date.now();
+    try {
+      const st = await locState(); if (st.off) return;
+      if (!st.ok) { if (!store.get('rdc_locask')) { store.set('rdc_locask', '1'); if (window.Courier && Courier.askLoc) Courier.askLoc(); } return; }
+      store.set('rdc_locask', '1');
+      const h = window.Att && Att.locate ? await Att.locate() : {};
+      if (!h || h.lat == null || h.lng == null || h.mock || !hasOut()) return;
+      const r = await gw({ action: 'courier-loc', mtoken: token, lat: +(+h.lat).toFixed(6), lng: +(+h.lng).toFixed(6), acc: Math.round(+h.acc || 0) });
+      if (r.gone) forget('المحل فصل الموبايل ده. اربطه تاني.');
+    } finally { locBusy = false; }
+  }
   /* ---------- التحديث (courier.json على نفس الـ release) ---------- */
   const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) > (y[i] || 0)) return true; if ((x[i] || 0) < (y[i] || 0)) return false; } return false; };
   async function checkUpdate() {
@@ -149,12 +193,13 @@
     $('#pair-go').onclick = () => pair($('#pair-code').value);
     $('#pair-code').onkeydown = e => { if (e.key === 'Enter') pair($('#pair-code').value); };
     if (/demo/.test(location.hash + location.search)) return;   // نسخة الشكل (demo.js)
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && store.get('rdc_token')) { refresh(); if (!rt.live()) rt.connect(); checkUpdate(); } });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && store.get('rdc_token')) { refresh(); if (!rt.live()) rt.connect(); checkUpdate(); } });   // refresh بيبعت المكان بعد ما يحمّل
     setInterval(() => { if (document.visibilityState === 'visible' && store.get('rdc_token') && (!rt.live() || Date.now() - lastOk > 330000)) refresh(); }, 60000);   // الدقيقة عند سقوط القناة، واحتياطي كل 5.5 دقيقة لو القناة ساكتة
     setTimeout(checkUpdate, 3000);
+    setInterval(sendLoc, 30000);   // بيبعت بس لو فيه طلب معاه والتطبيق قدامه (sendLoc)
     if (!store.get('rdc_token')) { showPair(); return; }
     Courier.skeleton(store.get('rdc_name')); rt.connect(); refresh(); if (pend().length) fast();
   }
-  window.CourierLink = { act, att, refresh, forget: () => forget(''), pending: pend, _pair: pair };
+  window.CourierLink = { act, att, refresh, sendLoc, locState, enableLoc, forget: () => forget(''), pending: pend, _pair: pair };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

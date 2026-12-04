@@ -23,5 +23,11 @@ window.DEMO = {
     list: [{ d: ds(1), kind: 'green', min: 9, state: 'used' }, { d: ds(2), kind: 'late', min: 14, state: 'open', reason: 'المواصلات' }, { d: ds(5), kind: 'leave', min: 0, state: '' }],
     leaves: [{ d: ds(-3), reason: 'فرح أخويا', status: 'pending' }] });
   window.DEMO.kind = 'courier'; window.DEMO.att = att({ d: ds(0), in: at(H0) - 2 * 60000, out: 0, kind: 'ok', min: 0, via: 'gps', flag: '' });
-  window.DEMO_EMP = { v: 1, kind: 'emp', name: 'أحمد', shop: 'الأمل فون', at: Date.now() - 30000, att: att(null) };
+  // 💰 فلوسي (2026-12-01): نفس شكل empMoney في shift.js
+  const mo = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), day = n => mo + '-' + String(Math.min(n, d.getDate())).padStart(2, '0'), tAt = (n, h, mi) => new Date(d.getFullYear(), d.getMonth(), Math.min(n, d.getDate()), h, mi).getTime();
+  const money = { v: 1, m: mo, salary: 5000, earned: 4895, paid: 1500, left: 3395,
+    rows: [{ k: 'bonus', d: day(3), amt: 100, note: 'شغل الجمعة' }, { k: 'cut', d: day(5), amt: -125, note: 'كسر شاشة' }, { k: 'att', greens: 4, reds: 1, blacks: 0, amt: -100 }, { k: 'deliv', n: 2, per: 10, amt: 20 }],
+    paidList: [{ t: tAt(2, 14, 20), amt: 500, note: 'سلفة' }, { t: tAt(6, 21, 5), amt: 1000, note: '' }] };
+  window.DEMO.money = money;
+  window.DEMO_EMP = { v: 1, kind: 'emp', name: 'أحمد', shop: 'الأمل فون', at: Date.now() - 30000, att: att(null), money };
 })();

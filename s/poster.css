@@ -41,7 +41,7 @@
 /* فكرة 3: كشّاف نور بيتحرك + لمعة على العنوان */
 .pst-p3 .pst-bg { background: radial-gradient(120% 90% at 18% 100%, #f0753b55, transparent 60%); }
 .pst-p3 .pst-beam { position: absolute; left: 2%; top: -30%; width: 44%; height: 160%; z-index: 0; background: conic-gradient(from 180deg at 50% 0%, transparent 40%, #ffffff30 50%, transparent 60%); filter: blur(6px); transform-origin: 50% 0; animation: pstBeam 4s ease-in-out infinite alternate; pointer-events: none; }
-.pst-p3 .pst-h, .deal.pst-p3 .pst-h { background: linear-gradient(100deg, #fff 30%, #ffd9a8 45%, #fff 60%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: pstShine 3.2s linear infinite; }
+.pst-p3 .pst-h, .deal.pst-p3 .pst-h { background: linear-gradient(100deg, #fff 35%, #ffd36b 44%, #fff 48%, #ffd36b 52%, #fff 61%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: pstShine 2.2s linear infinite; }
 .pst-p3 .pst-prod { animation: pstFloat 3.4s ease-in-out infinite; }
 .pst-p3 .pst-cta { background: linear-gradient(135deg, #f0753b, #e53950); color: #fff; }
 .pst-p3 .pst-stk { background: linear-gradient(135deg, #f0753b, #e53950); color: #fff; }
@@ -90,7 +90,7 @@
 .pst.no-mbg .pst-bg, .pst.no-mbg .pst-burst, .pst.no-mbg .pst-beam, .pst.no-mbg .pst-wave, .pst.no-mbg .pst-bub i, .pst.no-mbg .pst-ring { animation: none !important; }
 .pst.no-mpr .pst-prod { animation: none !important; }
 .pst.no-mst .pst-stk { animation: none !important; }
-.pst.sh-on .pst-h, .deal.pst.sh-on .pst-h { background: linear-gradient(100deg, #fff 30%, #ffe2b8 45%, #fff 60%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: pstShine 3.2s linear infinite; }
+.pst.sh-on .pst-h, .deal.pst.sh-on .pst-h { background: linear-gradient(100deg, #fff 35%, #ffd36b 44%, #fff 48%, #ffd36b 52%, #fff 61%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; animation: pstShine 2.2s linear infinite; }
 .pst.sh-off .pst-h, .deal.pst.sh-off .pst-h { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: #fff; animation: none; text-shadow: 0 2px 12px #0003; }
 .pst.pst-still.sh-on .pst-h { animation: none; }
 /* p4 موجات: موجتين بيتحركوا تحت */
@@ -205,3 +205,7 @@
 .pst .pst-h.mt { margin-block: calc((var(--lk, 1) - 1) * var(--ln, 1) * 0.675em); }
 /* كلمة الستيكر في بانر المتجر واخدة سطر 1.35 من store.css (.deal b): نفس القيمة هنا علشان معاينة الكاشير (.deal.pst) تطلع زيه بالظبط (2026-11-28) */
 .deal.pst .pst-stk b { line-height: 1.35; }
+/* كلمة ملوّنة في العنوان (bn.tc، خالد 2026-12-03): بلونها، ولو اللمعة شغالة بتلمع بلونها (الأبيض بيعدّي عليها) */
+.pst .pst-h .pst-hw { color: var(--hw); }
+.pst.sh-on .pst-h .pst-hw, .pst-p3:not(.sh-off) .pst-h .pst-hw { background: linear-gradient(100deg, var(--hw) 35%, #fff 46%, #fff 50%, var(--hw) 61%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pstShine 2.2s linear infinite; }
+.pst.pst-still .pst-h .pst-hw { animation: none; }

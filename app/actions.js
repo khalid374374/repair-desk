@@ -29,6 +29,7 @@
         ${e ? '' : field('dev', 'الجهاز *', '', 'maxlength="60" placeholder="Samsung A10"')}
         ${field('type', 'نوع الصيانة', x.type, 'maxlength="80" placeholder="تغيير شاشة"')}
         ${!e || x.status === 'waiting' ? `<div class="two">${field('price', 'سعر التصليح', e ? x.price || '' : '', 'type="number" inputmode="decimal" min="0"')}${e ? '' : field('deposit', 'العربون', '', 'type="number" inputmode="decimal" min="0"')}</div>` : ''}
+        ${(!e || x.status === 'waiting' || x.status === 'processing') && !x.it ? field('parts', 'تمن قطع الغيار (اختياري)', e && x.parts ? x.parts : '', 'type="number" inputmode="decimal" min="0"') : ''}
         <div class="two">${field('customerName', 'اسم العميل', x.customer, 'maxlength="60"')}${field('customerPhone', 'تليفون العميل', x.phone, 'type="tel" inputmode="tel" maxlength="20" dir="ltr"')}</div>
         <div class="two">${field('imei1', 'IMEI', x.imei, 'inputmode="numeric" maxlength="20" dir="ltr"')}${field('expectedDate', 'ميعاد التسليم', x.expected, 'type="date"')}</div>
         <label>ملاحظات<textarea data-f="notes" maxlength="300">${esc(x.notes)}</textarea></label>

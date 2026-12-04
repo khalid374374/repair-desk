@@ -21,13 +21,18 @@
     $('#h-name').textContent = 'أهلاً ' + (D.name || '');
     $('#h-sub').textContent = (D.shop || '') + (D.at ? ' · آخر تحديث ' + ago(D.at) : '');
     $('#h-av').textContent = String(D.name || '?').charAt(0);
+    const g = $('#h-set'); if (g) g.hidden = isEmp();   // ⚙ للمندوب (الموظف مابيبعتش مكانه)
     const l = $('#h-live'); l.textContent = live ? '● متوصّل' : '● ' + (liveMsg || 'مش متوصّل'); l.classList.toggle('off', !live);
   }
   const isEmp = () => !!(D && D.kind === 'emp');
   // تبويبين للمندوب (حضوري / طلباتي)، والموظف من غير تبويبات (الحضور بس)
-  const topTabs = () => isEmp() ? '' : `<div class="vtabs"><button class="${view === 'att' ? 'on' : ''}" data-view="att">📍 حضوري</button><button class="${view === 'orders' ? 'on' : ''}" data-view="orders">🛵 طلباتي <i>${(D.orders || []).length}</i></button></div>`;
+  // 💰 فلوسي (2026-12-01): بيبان بس لو صاحب المحل فاتحه (D.money). الموظف من غير فلوس = من غير تبويبات زي الأول
+  const hasMoney = () => !!(D && D.money);
+  const topTabs = () => (isEmp() && !hasMoney()) ? '' : `<div class="vtabs"><button class="${view === 'att' ? 'on' : ''}" data-view="att">📍 حضوري</button>${isEmp() ? '' : `<button class="${view === 'orders' ? 'on' : ''}" data-view="orders">🛵 طلباتي <i>${(D.orders || []).length}</i></button>`}${hasMoney() ? `<button class="${view === 'money' ? 'on' : ''}" data-view="money">💰 فلوسي</button>` : ''}</div>`;
   function paint() {
     if (!D) return; header();
+    if (view === 'money' && !hasMoney()) view = isEmp() ? 'att' : 'orders';   // صاحب المحل قفلها وهو فاتحها
+    if (view === 'money') { $('#main').innerHTML = topTabs() + (window.Money ? Money.html(D) : ''); return; }
     if (isEmp() || view === 'att') { $('#main').innerHTML = topTabs() + (window.Att ? Att.html(D) : ''); return; }
     const M = mine(), Dn = done(), cash = +D.cash || 0, ow = owes();
     const cashCard = `<div class="cash${cash > 0 ? '' : ' zero'}"><small>💵 ${cash > 0 ? 'معاك للمحل' : 'مش معاك فلوس للمحل'}</small><div class="v num">${fmt(cash)}<i>ج</i></div>
@@ -81,6 +86,18 @@
       <div class="prob"><button data-pr="العميل مش بيرد / مش موجود" data-pid="${esc(o.id)}">📵 العميل مش بيرد / مش موجود</button><button data-pr="العميل مش عايز الطلب" data-pid="${esc(o.id)}">🙅 العميل مش عايز الطلب</button><button data-pr="العنوان غلط" data-pid="${esc(o.id)}">📍 العنوان غلط</button><button data-pr="عايزه في ميعاد تاني" data-pid="${esc(o.id)}">🕘 عايزه في ميعاد تاني</button></div>
       ${D.shopPhone ? `<button class="btn ghost" data-call="${esc(D.shopPhone)}">📞 كلّم المحل</button>` : ''}`);
   }
+  /* مكانه للعميل (الموتوسيكل بيقرب): أول طلب في السكة بيسأل مرة واحدة (link.js sendLoc)، وبعدها من ⚙ */
+  function askLoc() {
+    if (!$('#sheet').hidden) return;   // نافذة تانية مفتوحة: مانقاطعهوش (هيلاقيها في ⚙)
+    sheet(`<h3>📍 خلّي العميل يشوفك وانت جاي</h3><div class="lbl">وانت معاك طلب في السكة، العميل بيشوف الموتوسيكل بيقرب وفاضل كام دقيقة. مكانك بيتبعت بس والتطبيق مفتوح ومعاك طلب.</div>
+      <button class="btn ok" data-locyes="1" style="margin-top:14px">✓ تمام</button><button class="btn ghost" data-x="1">مش دلوقتي</button>`);
+  }
+  const LOC_TXT = s => s.off ? ['مقفول منك', 'شغّله'] : s.ok ? ['شغال: العميل بيشوفك وانت جاي', 'وقّفه'] : s.fine && !s.locOn ? ['الموقع (GPS) مقفول في الموبايل', 'فعّله'] : ['مش مسموح للتطبيق بالموقع', 'فعّله'];
+  async function locSheet() {
+    const L = window.CourierLink; const s = L && L.locState ? await L.locState() : { ok: false }, [st, b] = LOC_TXT(s);
+    sheet(`<h3>⚙ الإعدادات</h3><div class="setrow"><span><b>📍 مكاني للعميل</b><small class="${s.ok ? 'on' : ''}">${st}</small></span><button class="btn sm${s.ok ? ' ghost' : ' ok'}" data-loc="${s.ok ? 'off' : 'on'}">${b}</button></div>
+      <div class="lbl">مكانك بيتبعت بس وانت معاك طلب في السكة والتطبيق مفتوح قدامك (مش في الخلفية).</div><button class="btn ghost" data-x="1">رجوع</button>`);
+  }
   const toast = (t, bad) => { const e = document.createElement('div'); e.className = 'toast' + (bad ? ' bad' : ''); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); };
   const MSG = { out: '✓ المحل عرف إنك خدت الطلب', done: '✓ اتسجل إنه اتسلّم', hand: '✓ الكاشير عرف إنك سلّمت الفلوس', prob: '⚠ اتبعت للمحل' };
   async function send(a, id, why) {
@@ -115,8 +132,14 @@
     if (t.dataset.hand) return askHand();
     if (t.dataset.handyes) { close(); return send('hand', ''); }
     if (t.dataset.x) return close();
+    if (t.id === 'h-set') return locSheet();
+    if (t.dataset.locyes) { close(); return window.CourierLink && CourierLink.enableLoc(true).then(s => toast(s && s.ok ? '✓ العميل هيشوفك وانت جاي' : 'تقدر تفعّله بعدين من ⚙ فوق', !(s && s.ok))); }
+    if (t.dataset.loc === 'off') { try { localStorage.setItem('rdc_loc', 'off'); } catch (er) {} return locSheet(); }
+    if (t.dataset.loc === 'on') { t.disabled = true; return window.CourierLink && CourierLink.enableLoc(false).then(s => { if (s && s.app) toast('افتح "الأذونات" ← الموقع ← اسمح، وارجع'); if (!$('#sheet').hidden && $('#sheet .setrow')) locSheet(); }); }
   });
   $('#sheet-bg').onclick = close;
+  // راجع من صفحة الإذونات / GPS: الإعدادات بتتحدّث لوحدها
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !$('#sheet').hidden && $('#sheet .setrow')) setTimeout(locSheet, 400); });
   // زرار الرجوع بتاع أندرويد: يقفل النافذة الأول
   try { const AppP = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App; if (AppP) AppP.addListener('backButton', () => { if (!$('#sheet').hidden) close(); else if (tab !== 'mine') { tab = 'mine'; paint(); } else if (!isEmp() && view === 'att') { view = 'orders'; paint(); } else AppP.minimizeApp && AppP.minimizeApp(); }); } catch (e) {}
 
@@ -128,7 +151,7 @@
     reset: () => { D = null; $('#main').innerHTML = ''; },
     done: onDone, attDone: (p, err, res) => window.Att && Att.done(p, err, res),
     showUpdate: j => { if ($('#h-upd')) return; const b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; b.textContent = '⬆ تحديث ' + j.version; b.onclick = () => { location.href = j.url; }; $('.top-r').prepend(b); },
-    paint, askDone: id => askDone(byId(id)), askHand, problem: id => problem(byId(id)), data: () => D,
+    paint, askLoc, locSheet, askDone: id => askDone(byId(id)), askHand, problem: id => problem(byId(id)), data: () => D,
   };
   if (DEMO && window.DEMO) Courier.load(JSON.parse(JSON.stringify(/emp/.test(Q) && window.DEMO_EMP ? window.DEMO_EMP : window.DEMO)));
 })();

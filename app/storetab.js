@@ -22,8 +22,8 @@
     const s = S(), p = P();
     if (!s && !p) return '<div class="card"><div class="empty">المتجر مش متفعّل على الكاشير (الإعدادات ← 🛒 المتجر الإلكتروني)</div></div>';
     const open = s && s.orders ? s.orders.filter(o => OwnerStore.COL(o) !== 'end').length : 0;
-    const seg = `<div class="seg"><button class="${tab === 'orders' ? 'on' : ''}" data-stt="orders">🛒 الطلبات${open ? ` <span class="num">${open}</span>` : ''}</button><button class="${tab === 'prods' ? 'on' : ''}" data-stt="prods">🛍 المنتجات</button><button class="${tab === 'revs' ? 'on' : ''}" data-stt="revs">⭐</button><button class="${tab === 'set' ? 'on' : ''}" data-stt="set">⚙️ المتجر</button></div>`;
-    return seg + (tab === 'prods' ? prods(p) : tab === 'set' ? settings(p, s) : tab === 'revs' ? revs(p) : orders(s));
+    const seg = `<div class="seg"><button class="${tab === 'orders' ? 'on' : ''}" data-stt="orders">🛒 الطلبات${open ? ` <span class="num">${open}</span>` : ''}</button><button class="${tab === 'prods' ? 'on' : ''}" data-stt="prods">🛍 المنتجات</button><button class="${tab === 'stats' ? 'on' : ''}" data-stt="stats" aria-label="الزيارات">📊</button><button class="${tab === 'revs' ? 'on' : ''}" data-stt="revs">⭐</button><button class="${tab === 'set' ? 'on' : ''}" data-stt="set">⚙️ المتجر</button></div>`;
+    return seg + (tab === 'prods' ? prods(p) : tab === 'set' ? settings(p, s) : tab === 'revs' ? revs(p) : tab === 'stats' ? stats(p, s) : orders(s));
   }
   /* ---------- الطلبات: نفس أعمدة الكاشير (جديد / بيتجهز / جاهز / مع المندوب / خلص النهارده) + السجل ---------- */
   function orders(s) {
@@ -58,11 +58,13 @@
         ${wait ? '<div class="sp-wait">⏳ مستني الكاشير</div>' : ''}</div>
       <div class="sp-side"><button class="sp-sw ${w.on ? 'on' : ''}" data-spt="${esc(x.id)}" aria-label="${w.on ? 'ظاهر في المتجر' : 'مش ظاهر'}" ${wait ? 'disabled' : ''}><i></i></button><button class="sp-b${on ? ' hot' : ''}" data-spd="${esc(x.id)}" aria-label="عرض">🔥</button><button class="sp-b" data-spe="${esc(x.id)}" aria-label="تعديل">✏️</button></div></div>`;
   }
+  // كل مكان بعلامته (f=) علشان 📊 يعرف الناس جت منين، زي الكاشير؛ "مكان تاني" من غير علامة، و"ابعته" = لينك اتشارك (sh)
+  const CPK = [['wa', '💬', 'واتساب'], ['fb', '📘', 'فيسبوك'], ['ig', '📸', 'انستجرام'], ['', '🔗', 'مكان تاني']];
   function settings(p, s) {
     const url = p && p.slug ? 'https://khalid374374.github.io/repair-desk/s/?s=' + encodeURIComponent(p.slug) : '';
     const open = p ? p.open : true;
     return `<div class="card"><div class="row"><span>🟢 المتجر مفتوح للطلبات<small class="mut" style="display:block">لو قفلته العملا بيشوفوا "المتجر مقفول مؤقتًا"</small></span><button class="sp-sw ${open ? 'on' : ''}" data-sopen="${open ? 0 : 1}" ${!p ? 'disabled' : ''}><i></i></button></div></div>
-      ${url ? `<div class="card"><div class="lbl">🔗 لينك المتجر</div><div class="sp-url num">${esc(url)}</div><div class="call2"><button class="act" data-surl="copy">📋 انسخ</button><button class="act wa" data-surl="share">📤 ابعته</button></div></div>` : ''}
+      ${url ? `<div class="card"><div class="lbl">🔗 لينك المتجر</div><div class="sp-url num">${esc(url)}</div><div class="lbl st-cpl">📋 انسخ اللينك علشان تحطه في:</div><div class="st-cpk">${CPK.map(([f, i, n]) => `<button class="act" data-surl="copy" data-f="${f}">${i} ${n}</button>`).join('')}</div><button class="act wa st-shr" data-surl="share">📤 ابعته لحد</button><div class="st-tip">💡 كل مكان بعلامة صغيرة في اللينك، علشان "📊 الزيارات" يعرف الناس جت منين.</div></div>` : ''}
       <div class="lbl sh-note">باقي إعدادات المتجر (الدفع، التوصيل، الكوبونات، الشكل) من الكاشير: الإعدادات ← 🛒 المتجر الإلكتروني.</div>`;
   }
   /* ---------- ⭐ التقييمات (خالد 2026-11-16): زي الكاشير — تشوف كل الآراء، تخبّي/تظهر، وترد. من السيرفر على طول بمفتاح الموبايل (حتى والكاشير مقفول) ---------- */
@@ -89,6 +91,55 @@
         <div class="call2"><button class="act" data-rvr="${esc(x.id)}">💬 ${x.reply ? 'عدّل الرد' : 'رد'}</button><button class="act" data-rvh="${esc(x.id)}">${x.hidden ? '👁 أظهره' : '🙈 خبّيه'}</button></div></div>`).join('')
         : `<div class="card"><div class="empty">${RV.length ? 'مفيش تقييمات هنا' : 'لسه مفيش تقييمات. العملا بيقيّموا من صفحة طلبهم بعد ما يوصلهم.'}</div></div>`}`;
   }
+  /* ---------- 📊 الزيارات (خالد 2026-12-04: "ويبقي في التليفون برضو"، الموك أب اتوافق عليه): نفس أرقام الكاشير بالظبط —
+     الأيام من السيرفر على طول بمفتاح الموبايل (store-stats-m، حتى والكاشير مقفول)، والحساب من storestats.js (نفس ملف الكاشير). ---------- */
+  let SX = null, sxAt = 0, sxBusy = false, sxErr = '', sxR = '7';
+  try { const r0 = localStorage.getItem('rdo_sx_range'); if (['today', '7', '30'].includes(r0)) sxR = r0; } catch (e) {}
+  const SX_SRC = { wa: ['💬', 'واتساب'], fb: ['📘', 'فيسبوك'], ig: ['📸', 'انستجرام'], g: ['🔎', 'جوجل'], qr: ['📷', 'مسحوا QR'], app: ['📲', 'التطبيق المتثبّت'], sh: ['↗️', 'لينك اتشارك'], dir: ['🔗', 'دخلوا على طول'], oth: ['🌐', 'مواقع تانية'] };
+  async function loadStats(force) {
+    if (sxBusy || (!force && SX && Date.now() - sxAt < 120000)) return;
+    sxBusy = true;
+    try { const r = await OwnerLink.call({ action: 'store-stats-m', days: 62 }); if (r && r.ok) { SX = r.days || []; sxAt = Date.now(); sxErr = ''; } else sxErr = (r && r.error) || 'مافيش نت، جرّب تاني'; } catch (e) { sxErr = 'مافيش نت، جرّب تاني'; }
+    sxBusy = false; if (tab === 'stats') Owner.repaint();
+  }
+  const sxOpen = {};   // القوايم المفتوحة بتفضل مفتوحة مع كل ريفرش
+  function stats(p, s) {
+    if (!window.StoreStats) return '<div class="card"><div class="empty">حدّث التطبيق</div></div>';
+    if (!SX) { if (!sxBusy && !sxErr) loadStats(); return sxErr ? `<div class="card"><div class="empty">${esc(sxErr)}<br><button class="act" data-sxretry style="margin-top:10px">↻ جرّب تاني</button></div></div>` : '<div class="card"><div class="empty">⏳ بنجيب الأرقام...</div></div>'; }
+    if (Date.now() - sxAt > 120000) loadStats();
+    // أسماء المنتجات من جزء المتجر (الأجهزة عندنا dev-xxx وفي المتجر xxx)، و"مستنيين يرجع" من طلبات "بلّغني لما يتوفر" المفتوحة
+    const prodsM = {}; for (const x of ((p && p.prods) || [])) { const v = { n: String((x.web && x.web.n) || x.name || ''), out: !((+x.qty || 0) - (+x.res || 0) > 0) }; prodsM[x.id] = v; if (/^dev-/.test(x.id)) prodsM[x.id.slice(4)] = v; }
+    const wishes = [], wishNames = {};
+    for (const o of ((p && p.orders) || [])) { const i = o.info || {}; if (o.kind === 'wish' && i.cat === 'notify' && i.pid && ['new', 'ok'].includes(o.status)) { wishes.push({ pid: i.pid }); wishNames[i.pid] = String(i.text || '').replace(/^[^:]*:\s*/, '').slice(0, 60); } }
+    const r = StoreStats.summarize(SX, { range: sxR, prods: prodsM, wishes, wishNames });
+    const seg = `<div class="st-seg">${[['today', 'النهارده'], ['7', '7 أيام'], ['30', '30 يوم']].map(([k, n]) => `<button class="${sxR === k ? 'on' : ''}" data-sxr="${k}">${n}</button>`).join('')}</div>`;
+    if (r.empty) return seg + `<div class="card"><div class="empty">📊 لسه مفيش زيارات<br><small>الأرقام بتبدأ تتحسب من أول ما نسخة المتجر الجديدة تتنشر. ابعت لينك المتجر لعملاك وارجع هنا بعد يوم.</small></div></div>`;
+    const k = r.k, pv = r.prev, N = fmt;
+    const delta = (a, b, abs) => { if (abs) { const d = a - b; return d ? `<em class="${d < 0 ? 'dn' : ''}">${d > 0 ? '↑' : '↓'} ${N(Math.abs(d))}</em>` : ''; } if (!b) return ''; const q = Math.round((a - b) / b * 100); return q ? `<em class="${q < 0 ? 'dn' : ''}">${q > 0 ? '↑' : '↓'} ${Math.abs(q)}%</em>` : ''; };
+    const kp = [['👥', 'زاروا', k.v, delta(k.v, pv.v)], ['👀', 'فتحوا منتجات', k.pv, delta(k.pv, pv.pv)], ['🛒', 'حطوا في السلة', k.cart, delta(k.cart, pv.cart)], ['✅', 'طلبوا', k.ord, delta(k.ord, pv.ord, true)]];
+    const max = Math.max(1, ...r.chart.map(x => x.v)), W = 100 / r.chart.length, inR = i => i >= r.chart.length - r.days;
+    const bars = r.chart.map((x, i) => `<rect x="${(i * W + W * 0.18).toFixed(2)}%" y="${(100 - x.v / max * 92).toFixed(1)}%" width="${(W * 0.64).toFixed(2)}%" height="${Math.max(x.v ? 2 : 0.6, x.v / max * 92).toFixed(1)}%" rx="2" class="${i === r.chart.length - 1 ? 'now' : inR(i) ? 'in' : ''}"></rect>`).join('');
+    const bestDay = r.best ? new Date(r.best + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long' }) : '';
+    const nm = x => (x.gone || !x.n ? '<i class="mut">منتج اتشال من المتجر</i>' : esc(x.n)) + (x.out ? ' ⏳' : '');
+    const row = (x, v, mx, sub) => `<div class="st-r"><span class="n">${nm(x)}</span><span class="b"><i style="width:${Math.max(4, Math.round(v / mx * 100))}%"></i></span><b class="num">${N(v)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    const list = (arr, f, sub) => { const mx = Math.max(1, ...arr.map(x => x[f])); return arr.map(x => row(x, x[f], mx, sub && sub(x))).join(''); };
+    const acc = (id, ic, t, body, tip, emptyTxt) => { const open = id in sxOpen ? sxOpen[id] : (id === 'view' || id === 'miss') && !!body; return `<details data-sxo="${id}"${open ? ' open' : ''}><summary>${ic} ${t}</summary>${body || `<div class="mut st-none">${emptyTxt || 'لسه مفيش'}</div>`}${body && tip ? `<div class="st-tip">💡 ${tip}</div>` : ''}</details>`; };
+    const f = r.funnel, srcMx = Math.max(1, ...r.src.map(x => x.pct));
+    const fun = [['زاروا', f.v], ['فتحوا منتج', f.pv], ['حطوا في السلة', f.cart], ['طلبوا', f.ord]].map(([n, v]) => `<div class="st"><span>${n}</span><div class="bx"><i style="width:${Math.max(v ? 12 : 0, v)}%">${v}</i></div></div>`).join('');
+    return seg + `<div class="st-kp">${kp.map(([ic, n, v, d]) => `<div><small>${ic} ${n}</small><b class="num">${N(v)}</b>${d}</div>`).join('')}<div class="w"><small>❤️ ضافوا للمفضلة</small><b class="num">${N(k.fav)}</b></div></div>
+      <div class="card"><div class="st-h">📈 الزيارات كل يوم <small>آخر 30 يوم${bestDay ? ' · أعلى يوم ' + esc(bestDay) : ''}</small></div><div class="st-ch"><svg preserveAspectRatio="none" role="img" aria-label="الزيارات كل يوم">${bars}</svg></div><div class="st-ax"><span>النهارده</span><span>من شهر</span></div></div>
+      <div class="card st-f"><div class="st-h">🔻 من كل 100 زيارة</div>${fun}${k.cart >= 5 && k.ord * 2 < k.cart ? '<div class="st-tip">💡 كتير بيحطوا في السلة ومابيكمّلوش: بص على "في السلة وماطلبوش" تحت.</div>' : ''}</div>
+      <div class="st-acc">
+        ${acc('view', '👀', 'الأكتر فتحًا', list(r.top.view, 'v', x => x.o ? 'طلبوا منه ' + N(x.o) : 'مفيش طلبات'))}
+        ${acc('fav', '❤️', 'الأكتر في المفضلة', list(r.top.fav, 'f'), 'لو نزّلت سعر حاجة هنا، اللي حاطينها في المفضلة بيشوفوا "نزل X".')}
+        ${acc('cart', '🛒', 'في السلة وماطلبوش', list(r.cartLeft, 'left'), 'غالبًا السعر أو التوصيل. جرّب عرض أو كوبون عليهم.', 'كل اللي حطوا في السلة طلبوا 👌')}
+        ${acc('miss', '🔍', 'دوّروا ومالقوش', r.miss.length ? `<div class="st-chips">${r.miss.map(x => `<span dir="auto">${esc(x.q)}${x.n > 1 ? ` <i class="num">×${N(x.n)}</i>` : ''}</span>`).join('')}</div>` : '', 'حاجات تجيبها: الكلام زي ما الناس كتبته في البحث.', 'كل اللي دوّروا عليه لقوه 👌')}
+        ${acc('wait', '🔔', 'مستنيين يرجع', list(r.wait, 'cnt', x => x.out ? '⏳ ظاهر في المتجر "هيوصل قريب"' : '✅ رجع المخزن: كلّمهم من الطلبات'), '', 'مفيش حد مستني حاجة')}
+        ${acc('src', '📍', 'جم منين', r.src.map(x => `<div class="st-r"><span class="n">${SX_SRC[x.k][0]} ${SX_SRC[x.k][1]}</span><span class="b"><i style="width:${Math.max(4, Math.round(x.pct / srcMx * 100))}%"></i></span><b class="num">${x.pct}%</b></div>`).join(''), 'لينكات الواتساب والـ QR اللي البرنامج بيبعتها بتتعرف لوحدها.')}
+      </div>
+      <div class="lbl sh-note">🔒 مفيش أسماء ولا أرقام: كل زائر بيتحسب مرة في اليوم.</div>`;
+  }
+  document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.sxo) sxOpen[d.dataset.sxo] = d.open; }, true);
   async function revSet(id, o) { const r = await OwnerLink.call({ action: 'store-rev-set-m', id, ...o }); if (!r || r.error) { Owner.toast((r && r.error) || 'ماتمّش، جرّب تاني', true); return false; } return true; }
   function replySheet(x) {
     Owner.openSheet(`<button class="x" id="sh-x">✕</button><h3>💬 رد على ${esc(x.name || 'العميل')}</h3>${x.text ? `<div class="lbl">${stars(x.stars)} ${esc(x.text)}</div>` : ''}
@@ -183,7 +234,7 @@
   }
   /* ---------- الأحداث ---------- */
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-stt]'); if (t) { tab = t.dataset.stt; if (tab === 'revs') loadRevs(true); return Owner.repaint(); }
+    const t = e.target.closest('[data-stt]'); if (t) { tab = t.dataset.stt; if (tab === 'revs') loadRevs(true); if (tab === 'stats') loadStats(true); return Owner.repaint(); }
     const rf = e.target.closest('[data-rvf]'); if (rf) { rvF = rf.dataset.rvf; return Owner.repaint(); }
     const rh = e.target.closest('[data-rvh]'); if (rh && RV) { const x = RV.find(y => y.id === rh.dataset.rvh); if (!x) return; rh.disabled = true; if (await revSet(x.id, { hidden: !x.hidden })) { x.hidden = !x.hidden; Owner.toast(x.hidden ? '🙈 اتخبّى من المتجر' : '👁 ظاهر في المتجر'); } return Owner.repaint(); }
     const rr = e.target.closest('[data-rvr]'); if (rr && RV) { const x = RV.find(y => y.id === rr.dataset.rvr); if (x) replySheet(x); return; }
@@ -195,14 +246,16 @@
     const ix = e.target.closest('[data-imx]'); if (ix && EDIT) { EDIT.img.splice(+ix.dataset.imx, 1); return paintImgs(); }
     if (e.target.closest('[data-imadd]') && EDIT && !EDIT.busy) return $('#ed-file').click();
     const op = e.target.closest('[data-sopen]'); if (op && !op.disabled) { const on = op.dataset.sopen === '1'; const r = await OwnerLink.submit({ kind: 'store', act: 'open', on }, on ? '🟢 افتح المتجر' : '🔴 اقفل المتجر'); if (r.error) Owner.toast(r.error, true); else Owner.toast('📤 اتبعت للكاشير'); return; }
-    const u = e.target.closest('[data-surl]'); if (u) { const p = P(), url = 'https://khalid374374.github.io/repair-desk/s/?s=' + encodeURIComponent(p.slug);
+    const sr = e.target.closest('[data-sxr]'); if (sr) { sxR = sr.dataset.sxr; try { localStorage.setItem('rdo_sx_range', sxR); } catch (er) {} return Owner.repaint(); }
+    if (e.target.closest('[data-sxretry]')) { SX = null; sxErr = ''; loadStats(true); return Owner.repaint(); }
+    const u = e.target.closest('[data-surl]'); if (u) { const p = P(), base = 'https://khalid374374.github.io/repair-desk/s/?s=' + encodeURIComponent(p.slug), f = u.dataset.surl === 'share' ? 'sh' : (u.dataset.f || ''), url = f ? base + '&f=' + f : base;
       // "ابعته": قايمة المشاركة بتاعة أندرويد (RdNative.share، من 1.15.x) وإلا navigator.share (الآيفون/الويب)، والنسخ آخر حل (كان بينسخ بس على أندرويد)
       if (u.dataset.surl === 'share') {
         const N = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RdNative;
         if (N && N.share) { try { await N.share({ title: 'المتجر', text: (p.name ? p.name + '\n' : '') + url }); return; } catch (er) {} }
         if (navigator.share) { try { await navigator.share({ title: 'المتجر', url }); } catch (er) {} return; }
       }
-      try { await navigator.clipboard.writeText(url); Owner.toast('📋 اتنسخ'); } catch (er) { Owner.toast(url); } return; }
+      try { await navigator.clipboard.writeText(url); Owner.toast('📋 اتنسخ' + (u.dataset.f != null && u.dataset.surl === 'copy' ? ' — ' + u.textContent.trim() : '')); } catch (er) { Owner.toast(url); } return; }
   });
   // السعر: بيتبعت لما تخلّص كتابة (change)، والسعر لازم يبقى أكبر من سعر العرض
   document.addEventListener('change', e => {
@@ -223,5 +276,5 @@
   window.addEventListener('owner:op', () => setTimeout(() => { const n = Object.keys(sent).length; clearSent(); if (Object.keys(sent).length !== n) Owner.repaint(); }, 0));   // البيانات الجديدة ممكن تكون وصلت قبل رد الكاشير
   // البيانات اللي وصلت فيها التعديل فعلًا (الملخص ممكن يوصل قبل جزء المتجر بثانية: من غيرها السعر القديم كان هيبان لحظة)
   function landed(id) { const x = prodOf(id), w = sentW[id]; if (!x || !w) return true; const cur = x.web || {}, v = (o, k) => k === 'off' ? ((o.off && +o.off.pr) || 0) : k === 'pr' ? (+o.pr || 0) : k === 'n' ? String(o.n || '').trim() : !!o[k]; return ['pr', 'on', 'n', 'ask', 'hq', 'off'].every(k => !(k in w) || v(cur, k) === v(w, k)); }   // الحاجات اللي بتبان بس (الكاشير بينضّف الباقي)
-  window.OwnerStoreTab = { view, _sent: sent, _revs: () => RV };
+  window.OwnerStoreTab = { view, _sent: sent, _revs: () => RV, _stats: () => SX };
 })();
