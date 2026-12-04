@@ -64,7 +64,24 @@
   }
   function stFlush() {
     var l = ls('stp') || []; if (!l.length || !slug || !navigator.sendBeacon) return;
-    var left = l.filter(function (x) { return x.d && Object.keys(x.d).length && !navigator.sendBeacon(GW, new Blob([JSON.stringify({ action: 'store-hit', slug: slug, day: x.day, d: x.d })], { type: 'text/plain' })); });
+    // السيرفر بياخد 40 منتج بس في الرسالة (مراجعة 2026-12-05: زائر فتح أكتر من 40 كان الباقي بيضيع)، فبنقسّمهم: الأولى فيها الزيارة + 40، والباقي 40 40 (لحد 200)
+    var left = [];
+    l.forEach(function (x) {
+      if (!x.d || !Object.keys(x.d).length) return;
+      var ids = Object.keys(x.d.p || {}), parts = [];
+      for (var i = 0; i < Math.max(1, ids.length) && i < 200; i += 40) {
+        var d = i ? {} : JSON.parse(JSON.stringify(x.d)), p = {};
+        ids.slice(i, i + 40).forEach(function (id) { p[id] = x.d.p[id]; });
+        if (ids.length) d.p = p; else delete d.p;
+        parts.push(d);
+      }
+      for (var j = 0; j < parts.length; j++) {
+        if (!navigator.sendBeacon(GW, new Blob([JSON.stringify({ action: 'store-hit', slug: slug, day: x.day, d: parts[j] })], { type: 'text/plain' }))) {
+          var rest = {}; parts.slice(j).forEach(function (d) { for (var k in d) { if (k === 'p') { rest.p = rest.p || {}; for (var id in d.p) rest.p[id] = d.p[id]; } else rest[k] = d[k]; } });
+          left.push({ day: x.day, d: rest }); break;
+        }
+      }
+    });
     ls('stp', left);
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') stFlush(); });
@@ -2071,7 +2088,7 @@
     // فروع: التثبيت بشكل الرئيسي ولينكه (ولينك الرئيسي بيفتح الفرع اللي العميل اختاره)
     document.getElementById('mf').href = ST + ((brCur() && BR.main) || slug) + '/manifest.json';
     // نفس PNG المربعة للمتجر المثبّت على iOS ولأيقونة التبويب؛ اللوجو الخام يفضل لواجهة المتجر فقط.
-    var installIcon = C.shop._i192 ? ST + C.shop._i192.split('/').map(encodeURIComponent).join('/') : C.shop.i192 ? img(C.shop.i192) : ST + 'icon-192.png';
+    var installIcon = C.shop._i192 ? ST + C.shop._i192.split('/').map(encodeURIComponent).join('/') : C.shop.i192 ? img(C.shop.i192) : new URL('icon-192.png', location.href).href;   // أيقونة الموقع نفسه (كانت ST + اسمها = ملف مش موجود = كوكب المتصفح)
     var ati = document.getElementById('ati'), fav = document.getElementById('fav');
     if (ati && ati.href !== installIcon) ati.href = installIcon;
     if (fav && fav.href !== installIcon) fav.href = installIcon;

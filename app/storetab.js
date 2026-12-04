@@ -99,7 +99,9 @@
   async function loadStats(force) {
     if (sxBusy || (!force && SX && Date.now() - sxAt < 120000)) return;
     sxBusy = true;
-    try { const r = await OwnerLink.call({ action: 'store-stats-m', days: 62 }); if (r && r.ok) { SX = r.days || []; sxAt = Date.now(); sxErr = ''; } else sxErr = (r && r.error) || 'مافيش نت، جرّب تاني'; } catch (e) { sxErr = 'مافيش نت، جرّب تاني'; }
+    // الفشل كمان بيستنى دقيقتين قبل المحاولة الجاية (مراجعة 2026-12-05: كان بيعيد على طول من غير وقفة لو النت قطع والأرقام ظاهرة)
+    try { const r = await OwnerLink.call({ action: 'store-stats-m', days: 62 }); if (r && r.ok) { SX = r.days || []; sxErr = ''; } else sxErr = (r && r.error) || 'مافيش نت، جرّب تاني'; } catch (e) { sxErr = 'مافيش نت، جرّب تاني'; }
+    sxAt = Date.now();
     sxBusy = false; if (tab === 'stats') Owner.repaint();
   }
   const sxOpen = {};   // القوايم المفتوحة بتفضل مفتوحة مع كل ريفرش
@@ -107,8 +109,8 @@
     if (!window.StoreStats) return '<div class="card"><div class="empty">حدّث التطبيق</div></div>';
     if (!SX) { if (!sxBusy && !sxErr) loadStats(); return sxErr ? `<div class="card"><div class="empty">${esc(sxErr)}<br><button class="act" data-sxretry style="margin-top:10px">↻ جرّب تاني</button></div></div>` : '<div class="card"><div class="empty">⏳ بنجيب الأرقام...</div></div>'; }
     if (Date.now() - sxAt > 120000) loadStats();
-    // أسماء المنتجات من جزء المتجر (الأجهزة عندنا dev-xxx وفي المتجر xxx)، و"مستنيين يرجع" من طلبات "بلّغني لما يتوفر" المفتوحة
-    const prodsM = {}; for (const x of ((p && p.prods) || [])) { const v = { n: String((x.web && x.web.n) || x.name || ''), out: !((+x.qty || 0) - (+x.res || 0) > 0) }; prodsM[x.id] = v; if (/^dev-/.test(x.id)) prodsM[x.id.slice(4)] = v; }
+    // أسماء المنتجات من جزء المتجر (نفس الـ id اللي في المتجر، والأجهزة dev-xxx)، و"مستنيين يرجع" من طلبات "بلّغني لما يتوفر" المفتوحة
+    const prodsM = {}; for (const x of ((p && p.prods) || [])) { const v = { n: String((x.cat === 'dev' && x.web && x.web.n) || x.name || ''), out: !((+x.qty || 0) - (+x.res || 0) > 0) }; prodsM[x.id] = v; }
     const wishes = [], wishNames = {};
     for (const o of ((p && p.orders) || [])) { const i = o.info || {}; if (o.kind === 'wish' && i.cat === 'notify' && i.pid && ['new', 'ok'].includes(o.status)) { wishes.push({ pid: i.pid }); wishNames[i.pid] = String(i.text || '').replace(/^[^:]*:\s*/, '').slice(0, 60); } }
     const r = StoreStats.summarize(SX, { range: sxR, prods: prodsM, wishes, wishNames });
