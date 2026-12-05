@@ -264,7 +264,7 @@
   function wide() { return !!(wideMQ && wideMQ.matches); }
   // الشريط زي بتاع الكاشير: اللوجو والحالة، الروابط، البحث في النص، طلباتي وحسابي والسلة
   function dbarHTML(on) {
-    var opn = openNow(), b = function (k, ic, t) { return '<button type="button" data-go="' + k + '" class="db-l' + (on === k ? ' on' : '') + '"><em>' + ic + '</em>' + t + '</button>'; };
+    var opn = openNow(), b = function (k, ic, t) { return '<button type="button" data-go="' + k + '" class="db-l' + (on === k ? ' on' : '') + '"><em>' + ic + '</em><span class="db-t">' + t + '</span></button>'; };   // db-t: الكلام بيستخبى لما الشريط يصغر (db-sm)
     return '<header class="dbar" aria-label="' + esc(C.shop.name) + '"><div class="db-lg"><button type="button" class="logo" data-go="#/" aria-label="الرئيسية">' + logoHTML() + '</button><span class="db-nm"><b data-go="#/">' + esc(C.shop.name) + '</b><small>'
       + (brCur() ? '<button type="button" class="brc" data-br aria-haspopup="dialog">📍 ' + esc(brCur().n) + ' ▾</button> · ' : '') + '<i class="dot' + (opn ? '' : ' off') + '"></i>' + (opn ? 'مفتوح' + (hoursTxt() ? ' لحد ' + esc(hoursTxt().split('–')[1].trim()) : '') : 'مقفول دلوقتي') + '</small></span></div>'
       + '<nav class="db-ln">' + b('#/', '🏠', 'الرئيسية') + b('#/cats', '🗂', 'الأقسام') + (hasOffers() ? b('#/c/_off', '🔥', 'العروض') : '') + b('#/svc', '🛠', 'الخدمات') + '</nav>'
@@ -649,9 +649,24 @@
        الأصناف… دلوقتي بقت منتجات المحل بس": اتشال تجميع الأقسام القليلة في صف واحد) */
     var rowsOf = function (c) { return sortList(visible().filter(function (p) { return p.c === c.id; })).slice(0, 12); };
     var rowCats = wide() ? cats : cats.slice(0, 4);
-    var rowSec = function (c, l) { html += mark('<div class="sec"><b>' + esc(c.ic || '') + ' ' + esc(c.n) + '</b><button data-go="#/c/' + esc(c.id) + '">الكل ←</button></div>' + '<div class="hrow">' + rowHTML(l) + '</div>', 'rows');
-      if (wdAt && c.id === wdAt) { var wx = wdPlan; if (wx && wx.p) { adRep.wd = wx.p.id; adRep.wn = wx.p.n; } if (wx) html += '<div class="pc-wd" data-s="rows">' + pcAdHTML(wx, 'wide') + '</div>'; wdAt = ''; } };
-    rowCats.forEach(function (c) { rowSec(c, rowsOf(c)); });
+    var secHTML = function (c, l) { return '<div class="sec"><b>' + esc(c.ic || '') + ' ' + esc(c.n) + '</b><button data-go="#/c/' + esc(c.id) + '">الكل ←</button></div>' + '<div class="hrow">' + rowHTML(l) + '</div>'; };
+    var wdAfter = function (c) { if (wdAt && c.id === wdAt) { var wx = wdPlan; if (wx && wx.p) { adRep.wd = wx.p.id; adRep.wn = wx.p.n; } if (wx) html += '<div class="pc-wd" data-s="rows">' + pcAdHTML(wx, 'wide') + '</div>'; wdAt = ''; } };
+    var rowSec = function (c, l) { html += mark(secHTML(c, l), 'rows'); wdAfter(c); };
+    /* الكمبيوتر: الأقسام اللي فيها منتج أو اتنين بتقف جنب بعض (2 أو 3 في الصف) بدل ما كل واحد ياخد صف فاضي (خالد 2026-12-05، موك أب الشاشة العريضة).
+       كل قسم بعنوانه و"الكل ←" زي ما هو، والقسم اللي فيه منتج واحد كارته بالعرض (الصورة جنب الاسم والسعر). الموبايل زي ما هو */
+    var packRun = [], packFlush = function () {
+      var run = packRun; packRun = []; if (!run.length) return;
+      if (run.length === 1) { rowSec(run[0][0], run[0][1]); return; }
+      var sizes = [], n = run.length; while (n > 0) { var k = n === 4 ? 2 : Math.min(3, n); sizes.push(k); n -= k; }   // 4 = 2+2، 5 = 3+2، 7 = 3+2+2 (مفيش قسم لوحده)
+      if (sizes.length > 1 && sizes[sizes.length - 1] === 1) { sizes[sizes.length - 1] = 2; sizes[sizes.length - 2] -= 1; }
+      var i = 0; sizes.forEach(function (k) { var grp = run.slice(i, i + k); i += k;
+        html += '<div class="pc-pack" data-s="rows" style="--pk:' + k + '">' + grp.map(function (x) { return '<div class="pk-c' + (x[1].length === 1 ? ' one' : '') + '" style="--k:' + x[1].length + '">' + secHTML(x[0], x[1]) + '</div>'; }).join('') + '</div>';
+        grp.forEach(function (x) { wdAfter(x[0]); }); });
+    };
+    rowCats.forEach(function (c) { var l = rowsOf(c);
+      if (wide() && l.length && l.length <= 2) { packRun.push([c, l]); if (wdAt && c.id === wdAt) packFlush(); return; }   // الإعلان العريض بعد القسم ده: بيقفل المجموعة قبله
+      packFlush(); rowSec(c, l); });
+    packFlush();
     html += mark(shopRevHome(), 'rev');
     html += mark(svcCards(s), 'svc');
     html += '<div class="box" data-s="wish" style="text-align:center;background:color-mix(in srgb,#f59e0b 9%,var(--card));border-color:color-mix(in srgb,#f59e0b 35%,var(--line))"><b style="font-size:14px;font-weight:900">🤔 مش لاقي اللي عايزه؟</b><div style="color:var(--mut);font-size:12.5px;font-weight:600;margin:4px 0 10px">اكتبلنا وهنجيبهولك ونكلمك على واتساب</div><button class="btn b1" data-go="#/wish" style="width:100%">قولّنا عايز إيه</button></div>';
@@ -2099,6 +2114,10 @@
   /* مكان كل صفحة: بيتحفظ في history.state بعد ما السكرول يقف (Safari بيسمح بـ 100 replaceState كل 30 ثانية، فمش مع كل حركة) */
   function saveY() { try { var st = history.state && typeof history.state === 'object' ? history.state : {}; if (st.y === window.scrollY) return; history.replaceState(Object.assign({}, st, { y: window.scrollY }), ''); } catch (e) {} }
   var saveT; window.addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
+  /* الشريط اللي فوق على الكمبيوتر بيصغر وانت نازل (خالد 2026-12-05، "الهيدر بيصغر وبيكبر بحركة ناعمة"): بعد 60px بيصغر، وبيرجع تحت 30px
+     (فرق علشان مايرعشش على الحدود). الموبايل مالوش دعوة (الـ CSS على 1100px وأكتر بس) */
+  var dbSm = false; function dbTick() { var y = window.scrollY || 0, on = dbSm ? y > 30 : y > 60; if (on !== dbSm) { dbSm = on; document.documentElement.classList.toggle('db-sm', on); } }
+  window.addEventListener('scroll', dbTick, { passive: true }); addEventListener('hashchange', function () { setTimeout(dbTick, 60); });
   /* الرجوع للمكان: الصفحة بتترسم كلها مرة واحدة، بس الصور ممكن تكبّر الطول بعدها؛ بنعيد المحاولة كام مرة لحد ما الطول يكفي أو المستخدم يحرّك */
   function restoreY(y) {
     var tries = 0, moved = false, stop = function () { moved = true; };

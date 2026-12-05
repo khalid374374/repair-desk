@@ -716,11 +716,11 @@ html.lbx-on, html.lbx-on body { overflow: hidden; }
 
 @media (min-width: 1100px) {
   /* الصفحة أعرض (كانت 1240 ومحسوسة مقصوصة على الشاشات الكبيرة) */
-  html.pc-bar #app, html.pc-bar #app.has-nav { max-width: 1440px; padding: 104px 28px 0; }
+  html.pc-bar #app, html.pc-bar #app.has-nav { max-width: 1760px; padding: 104px 28px 0; }   /* كانت 1440: على شاشة 24 بوصة كان فيه 260px فاضيين من كل ناحية (خالد 2026-12-05) */
   /* ===== الشريط زي الكاشير ===== */
   html.pc-bar .nav, html.pc-bar .nav.dk { display: none !important; }
   html.pc-bar .hd { display: none !important; }
-  html.pc-bar .dbar { display: flex; position: fixed; top: 14px; z-index: 60; inset-inline: max(28px, calc(50% - 692px)); height: 70px; align-items: center; gap: 14px; padding: 0 16px 0 14px; border-radius: 22px;
+  html.pc-bar .dbar { display: flex; position: fixed; top: 14px; z-index: 60; inset-inline: max(28px, calc(50% - 852px)); height: 70px; align-items: center; gap: 14px; padding: 0 16px 0 14px; border-radius: 22px;
     background: radial-gradient(130% 120% at 100% 0%, #1f5fae, transparent 60%), linear-gradient(160deg, #0a1a44, #10275e); color: #fff; box-shadow: 0 16px 40px #050a2a55, inset 0 1px 0 #ffffff1f; isolation: isolate; }
   html[data-th].pc-bar .dbar { background: var(--th-hd, linear-gradient(160deg, #0a1a44, #10275e)); color: var(--th-hdink, #fff); }
   html.pc-bar .dbar::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; background: linear-gradient(105deg, transparent 38%, #ffffff16 50%, transparent 62%) -100% 0 / 220% 100% no-repeat; }
@@ -981,3 +981,38 @@ html.dk .timer.soon { background: #2a1f4a; color: #d4c2ff; }
 .fsr.mini { max-width: 44px; padding: 0 13px; } .fsr em { font-style: normal; transition: opacity .15s; } .fsr.mini em { opacity: 0; }
 @media (min-width: 1100px) { .fsr { display: none; } }
 @media (prefers-reduced-motion: reduce) { .btn.sending .pl, .od-i, [data-fav].hpop, [data-fav].hpop::after, .trk .jst i, .trk .jst b, .bk-me::before, .bk-me::after { animation: none !important; } .bk-me::before, .bk-me::after { display: none; } .fsr { transition: none; } }
+/* ===== الشريط اللي فوق بيصغر وانت نازل (الكمبيوتر بس، خالد 2026-12-05): 70 ← 54، وبيستخبى "مفتوح لحد..." وكلام الزراير (الأيقونات بتفضل).
+   (من غير blur: التغبيش كان بينزّل السكرول لـ 30 فريم على جهاز أبطأ، اتقاس ×4). الحركة بس لو "حركات المتجر" شغالة (pc-an)، وreduced-motion بيقفلها ===== */
+@media (min-width: 1100px) {
+  .dbar .db-nm small { max-height: 20px; overflow: hidden; }
+  .dbar .db-l .db-t { display: inline-block; max-width: 110px; overflow: hidden; vertical-align: middle; }
+  html.db-sm.pc-bar .dbar { height: 54px; top: 8px; }
+  html.db-sm .dbar .db-lg .logo { width: 36px; height: 36px; border-radius: 11px; }
+  html.db-sm .dbar .db-nm small { max-height: 0; opacity: 0; }
+  html.db-sm .dbar .db-l { gap: 0; } html.db-sm .dbar .db-l .db-t { max-width: 0; opacity: 0; }
+  html.db-sm .dbar .db-sr { height: 38px; } html.db-sm .dbar kbd { opacity: 0; }
+  html.db-sm .dbar .db-ic { width: 38px; height: 38px; }
+  html.db-sm .dbar .db-cart { height: 38px; }
+  /* بتتحرك الأطوال والشفافية بس: الخط والحشو والظل والحواف كانوا بيقطّعوا على جهاز أبطأ (اتقاس ×4: 105 فريم بدل 133) */
+  html.pc-an.pc-bar .dbar { transition: height .38s cubic-bezier(.2, .8, .2, 1), top .38s cubic-bezier(.2, .8, .2, 1); }
+  html.pc-an .dbar :is(.logo, .db-nm small, .db-t, .db-sr, kbd, .db-ic, .db-cart) { transition: width .38s cubic-bezier(.2, .8, .2, 1), height .38s cubic-bezier(.2, .8, .2, 1), max-width .38s cubic-bezier(.2, .8, .2, 1), max-height .38s, opacity .25s, background .2s, box-shadow .2s, transform .2s; }
+}
+/* ===== الشاشات الكبيرة (خالد 2026-12-05: "على ال24 بوصه بيبقي مقصوص او تحس في اماكن فاضي") =====
+   - الأقسام الصغيرة جنب بعض (pc-pack من store.js)، والقسم اللي فيه منتج واحد كارته بالعرض
+   - الكاروسيل: الإعلان اللي داخل أو خارج مابيبانش مقصوص تحت الأسهم (تدريج على الحافة، والأسهم نفسها باينة) */
+@media (min-width: 1100px) {
+  .pc-pack { display: grid; grid-template-columns: repeat(var(--pk, 2), minmax(0, 1fr)); gap: 20px; align-items: stretch; margin-top: 10px; }
+  .pc-pack > .pk-c { min-width: 0; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 2px 18px 18px; }
+  .pc-pack .sec { padding-inline: 0; }
+  html.pc-row-scroll .pc-pack .hrow .sim, html.pc-row-grid .pc-pack .hrow .sim, .pc-pack .hrow .sim { display: grid; grid-auto-flow: row; grid-template-columns: repeat(var(--k, 1), minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; gap: 14px; padding-inline: 0; }
+  .pc-pack .hrow .rw-prog, .pc-pack .rw-cnt, .pc-pack .hrow .rw-nav { display: none !important; }
+  html.pc-row-scroll .pc-pack .pk-c:not(.one) .hrow .sim, html.pc-row-grid .pc-pack .pk-c:not(.one) .hrow .sim, .pc-pack .pk-c:not(.one) .hrow .sim { grid-template-columns: repeat(var(--k, 2), minmax(0, 230px)); }   /* منتجين: الكروت مش أعرض من 230 (كانت بتطوّل الصف كله) */
+  .pc-pack .hrow, .pc-pack .hrow .sim { cursor: auto; }
+  .pc-pack .pk-c.one .sc { display: grid; grid-template-columns: min(46%, 230px) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 18px; align-items: start; width: auto; }
+  .pc-pack .pk-c.one .sc .img { grid-row: 1 / -1; grid-column: 1; margin: 0; }
+  .pc-pack .pk-c.one .sc .nm { grid-column: 2; font-size: 17px; margin-top: 10px; -webkit-line-clamp: 3; }
+  .pc-pack .pk-c.one .sc .pr { grid-column: 2; font-size: 19px; margin-top: 6px; }
+  .pc-pack .pk-c.one .sc .sc-add { grid-column: 2; grid-row: 4; justify-self: end; align-self: end; position: static; }
+  .deal-stage:has(> .deal-nav) { -webkit-mask: linear-gradient(90deg, transparent 0 8px, #000 56px calc(100% - 56px), transparent calc(100% - 8px)), linear-gradient(#000, #000) 4px 50% / 50px 50px no-repeat, linear-gradient(#000, #000) calc(100% - 4px) 50% / 50px 50px no-repeat;
+    mask: linear-gradient(90deg, transparent 0 8px, #000 56px calc(100% - 56px), transparent calc(100% - 8px)), linear-gradient(#000, #000) 4px 50% / 50px 50px no-repeat, linear-gradient(#000, #000) calc(100% - 4px) 50% / 50px 50px no-repeat; }
+}

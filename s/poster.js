@@ -6,7 +6,8 @@
      pp: l | n — pf: raw | card | circle — pz: 70..140
      stk: pct | amt | new | none — sks: '' | circle | rect | tag — skc: '' | y | r | w | g — skw
      hs: 80..140 — was — cta + cs (s|m|l) + cc ('' | w | o | y | n) — tm + ts (box|line)
-     الحركة: anim (الكل) + mbg الخلفية + mpr المنتج بيطفو + mst الستيكر بينطّ + msh لمعة العنوان (افتراضي في الكشّاف بس)
+     الحركة: anim (الكل) + mbg الخلفية + mpr المنتج بيطفو + mst الستيكر بيتحرك (msk: pop بينطّ | jel بيتمط) + msh لمعة العنوان (افتراضي في الكشّاف بس)
+     shc: لون اللمعة ('' دهبي | SHC) — prc: لون السعر ('' أبيض | HW | HG | #لون) + prs: السعر بلمعة (خالد 2026-12-05: "الوان أكتر ... وطبعا السعر معاها")
      rot: يقلب كل 0|3|5|8 ثواني — ps: صور الإعلانات [{ im, go }] و pm: mix | only
      ov: { <id المنتج>: شكل العرض ده لوحده } (2026-11-22: "أعدّل البانر لكل إعلان لوحده")
      ad: { s: الإعلانين اللي جنب البانر, w: الإعلان العريض } كل واحد ليه شكله لوحده (نفس المفاتيح + ov بتاعه)، خالد 2026-11-28: "مقدرش أفصل بين البانر والجانبي".
@@ -19,7 +20,7 @@
   var DEF = { p1: 'red', p2: 'navy', p3: 'night', p4: 'purple', p5: 'orange', p6: 'night' };
   var STYLES = ['card', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
   var PAGES = ['svc', 'repair', 'bill', 'trade', 'wish'];   // صفحات المتجر اللي البوستر الصورة يقدر يفتحها
-  var KEYS = ['st', 'col', 'c1', 'c2', 'bg', 'dim', 'pp', 'pf', 'pz', 'stk', 'sks', 'skc', 'skw', 'hs', 'was', 'cta', 'cs', 'cc', 'tm', 'ts', 'anim', 'mbg', 'mpr', 'mst', 'msh', 'lay'];
+  var KEYS = ['st', 'col', 'c1', 'c2', 'bg', 'dim', 'pp', 'pf', 'pz', 'stk', 'sks', 'skc', 'skw', 'hs', 'was', 'cta', 'cs', 'cc', 'tm', 'ts', 'anim', 'mbg', 'mpr', 'mst', 'msk', 'msh', 'shc', 'prc', 'prs', 'lay'];
   /* المقاسات: m موبايل (360 عرض)، d كمبيوتر (1112)، s إعلان جانبي (تصميم الموبايل على لوحة 360 × 180)، w إعلان عريض (تصميم الكمبيوتر على لوحة 1112 × 200).
      الإعلانين بيتصغّروا/بيتكبّروا على قد مكانهم (store.js pvFit) فبيطلعوا زي المعاينة بالظبط */
   var DEVS = ['m', 'd', 's', 'w'], AD = { s: [360, 180], w: [1112, 200] };
@@ -59,18 +60,27 @@
       pp: one(bn.pp, ['l', 'n'], 'l'), pf: one(bn.pf, ['raw', 'card', 'circle'], 'raw'), pz: num(bn.pz, 70, 140, 100),
       stk: one(bn.stk, ['pct', 'amt', 'new', 'none'], 'pct'), sks: one(bn.sks, ['circle', 'rect', 'tag', 'glass'], ''), skc: one(bn.skc, ['y', 'r', 'w', 'g'], ''), skw: String(bn.skw || '').slice(0, 12),
       hs: num(bn.hs, 80, 140, 100), was: bn.was !== false, cta: String(bn.cta || '').slice(0, 24), cs: one(bn.cs, ['s', 'm', 'l'], 'm'), cc: one(bn.cc, ['w', 'o', 'y', 'n'], ''),
-      tm: bn.tm !== false, ts: one(bn.ts, ['box', 'line'], 'box'), anim: bn.anim !== false, mbg: bn.mbg !== false, mpr: bn.mpr !== false, mst: bn.mst !== false, msh: bn.msh == null ? st === 'p3' : !!bn.msh, lay: lay(bn.lay) };
+      tm: bn.tm !== false, ts: one(bn.ts, ['box', 'line'], 'box'), anim: bn.anim !== false, mbg: bn.mbg !== false, mpr: bn.mpr !== false, mst: bn.mst !== false, msk: one(bn.msk, ['pop', 'jel'], 'pop'), msh: bn.msh == null ? st === 'p3' : !!bn.msh,
+      shc: own(SHC, bn.shc) ? bn.shc : '', prc: hwOk(bn.prc) ? bn.prc : '', prs: !!bn.prs, lay: lay(bn.lay) };
   }
   /* tt: عنوان الإعلان بسطوره لكل منتج (خالد 2026-11-27: "عايز أكسر الكلام"). { <id>: 'سطر\nسطر' } لحد 3 سطور، وفاضي = اسم المنتج.
      ده كلام مش شكل، فبيظهر زي ما هو في البانر والإعلانات */
   function ttClean(v) { var o = {}, n = 0; if (!v || typeof v !== 'object') return o; for (var k in v) { if (n >= 60 || !PID.test(k)) continue; var t = String(v[k] == null ? '' : v[k]).replace(/\r/g, '').split('\n').map(function (x) { return x.trim().slice(0, 40); }).filter(Boolean).slice(0, 3).join('\n'); if (t) { o[k] = t; n++; } } return o; }
   /* tc: كلمة (أو أكتر) ملوّنة في العنوان لكل منتج (خالد 2026-12-03: "اقدر الون كلمه معينه"). { <id>: { <الكلمة>: y|g|r|b } } لحد 8 كلمات.
      بالكلمة نفسها مش برقمها، فلو العنوان اتعدّل اللون بيفضل على نفس الكلمة، والكلمة اللي اتشالت مالهاش أثر. ده كلام زي tt: واحد في كل الأماكن */
-  var HW = { y: '#ffd36b', g: '#7ef0b0', r: '#ff8fa3', b: '#8fd3ff' };
+  /* 2026-12-05 (خالد: "الوان الكلام قليل"): 19 لون (y/g/r/b القديمة زي ما هي) + 10 تدرّجات (HG) + لون من عندك (#rrggbb). نفس الألوان للسعر (prc) */
+  var HW = { y: '#ffd36b', g: '#7ef0b0', r: '#ff8fa3', b: '#8fd3ff', w: '#ffffff', o: '#ffb020', c: '#ff7a45', k: '#ff4d6d', m: '#e879f9', v: '#a78bfa', s: '#38bdf8', e: '#22c55e',
+    l: '#d9f99d', a: '#cbd5e1', h: '#fde68a', p: '#fca5a5', t: '#99f6e4', i: '#c4b5fd', n: '#f9a8d4' };
+  var HG = { g1: '#ffd36b,#ff7a45', g2: '#ff8fa3,#a78bfa', g3: '#8fd3ff,#7ef0b0', g4: '#f9a8d4,#fde68a', g5: '#38bdf8,#e879f9', g6: '#22c55e,#d9f99d', g7: '#ff4d6d,#ffd36b', g8: '#ffffff,#8fd3ff', g9: '#ff7a45,#ff4d6d,#a78bfa', g10: '#ffd36b,#7ef0b0,#38bdf8' };
+  // لون اللمعة اللي بتعدّي ('' = الدهبي القديم)
+  var SHC = { w: '#c5d0e0', b: '#8fd3ff', g: '#7ef0b0', r: '#ff8fa3', m: '#e879f9', o: '#ffb020' };
   function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
-  function tcOne(src) { var w = {}, c = 0, x, t; if (!src || typeof src !== 'object') return null; for (x in src) { if (!own(src, x)) continue; t = String(x).trim(); if (c >= 8 || !t || t.length > 40 || /\s/.test(t) || !own(HW, src[x])) continue; w[t] = src[x]; c++; } return c ? w : null; }
+  function hwOk(v) { return typeof v === 'string' && (own(HW, v) || own(HG, v) || HEX.test(v)); }
+  // CSS اللون: لون واحد = { c }، تدرّج = { g }
+  function hwCss(v) { return own(HG, v) ? { g: 'linear-gradient(90deg,' + HG[v] + ')' } : { c: own(HW, v) ? HW[v] : HEX.test(v) ? v : '#ffffff' }; }
+  function tcOne(src) { var w = {}, c = 0, x, t; if (!src || typeof src !== 'object') return null; for (x in src) { if (!own(src, x)) continue; t = String(x).trim(); if (c >= 8 || !t || t.length > 40 || /\s/.test(t) || !hwOk(src[x])) continue; w[t] = src[x]; c++; } return c ? w : null; }
   function tcClean(v) { var o = {}, n = 0, k, w; if (!v || typeof v !== 'object') return o; for (k in v) { if (!own(v, k) || n >= 60 || !PID.test(k)) continue; w = tcOne(v[k]); if (w) { o[k] = w; n++; } } return o; }
-  function hwLine(s, m) { return String(s).split(/(\s+)/).map(function (p) { return m && own(m, p) ? '<span class="pst-hw" style="--hw:' + HW[m[p]] + '">' + esc(p) + '</span>' : esc(p); }).join(''); }
+  function hwLine(s, m) { return String(s).split(/(\s+)/).map(function (p) { if (!(m && own(m, p))) return esc(p); var x = hwCss(m[p]); return x.g ? '<span class="pst-hw pst-hg" style="--hg:' + x.g + '">' + esc(p) + '</span>' : '<span class="pst-hw" style="--hw:' + x.c + '">' + esc(p) + '</span>'; }).join(''); }
   /* شكل كل منتج لوحده = اللي اتغيّر عن الشكل العام بس (خالد 2026-11-28: "صورة المنتج بتفضل تتحرك، عايز أثبّتها"):
      كان بيتحفظ نسخة كاملة من كل المفاتيح، فأي تعديل على "الكل" (زي الصورة ثابتة) مابيوصلش لأي منتج ليه شكل لوحده.
      دلوقتي بنحفظ الفرق بس، والنسخ الكاملة القديمة بتتحوّل لفرق لوحدها (نفس الشكل بالظبط). منتج مفيش فرق = مالوش شكل لوحده */
@@ -124,9 +134,12 @@
     var b = bn && bn.ov ? bn : clean(bn); b = style(b); if (b.st === 'card') return { cls: '', style: '' };
     var sa = forWhite(shopAc || '#1d4fb8'), c = b.col === 'shop' ? [dark(sa, 0.38), sa] : b.col === 'custom' ? [b.c1, b.c2] : PAL[b.col || DEF[b.st]];
     var bgi = b.bg && base ? ";--pimg:url('" + base + b.bg + "')" : '';
-    var cls = ' pst pst-' + b.st + (b.anim ? '' : ' pst-still') + (b.mbg ? '' : ' no-mbg') + (b.mpr ? '' : ' no-mpr') + (b.mst ? '' : ' no-mst') + (b.msh ? ' sh-on' : ' sh-off')
+    var cls = ' pst pst-' + b.st + (b.anim ? '' : ' pst-still') + (b.mbg ? '' : ' no-mbg') + (b.mpr ? '' : ' no-mpr') + (b.mst ? (b.msk === 'jel' ? ' sk-jel' : '') : ' no-mst') + (b.msh ? ' sh-on' : ' sh-off')
       + (bgi ? ' pst-bgi' : '') + (b.pp === 'n' ? ' pp-n' : '') + (b.pf !== 'raw' ? ' pf-' + b.pf : '') + (b.cs !== 'm' ? ' cs-' + b.cs : '') + (b.cc ? ' cc-' + b.cc : '') + (b.ts === 'line' ? ' ts-line' : '');
-    return { cls: cls, style: '--pa:' + c[0] + ';--pb:' + c[1] + ';--hs:' + b.hs / 100 + ';--pz:' + b.pz / 100 + ';--pdim:' + b.dim / 100 + layVars(b.lay) + bgi };
+    var pc = b.prc ? hwCss(b.prc) : null, xs = b.shc ? ';--shc:' + SHC[b.shc] + ';--shw:' + SHC[b.shc] : '';
+    if (pc) { cls += pc.g ? ' pr-g' : ' pr-c'; xs += pc.g ? ';--prg:' + pc.g : ';--prc:' + pc.c; }
+    if (b.prs) cls += ' pr-sh';
+    return { cls: cls, style: '--pa:' + c[0] + ';--pb:' + c[1] + ';--hs:' + b.hs / 100 + ';--pz:' + b.pz / 100 + ';--pdim:' + b.dim / 100 + layVars(b.lay) + xs + bgi };
   }
   /* d = { name, pic (HTML جاهز: <img> أو إيموجي)، img (فيه صورة؟)، price (HTML)، was (HTML أو '')، pct، save (HTML: الفرق)، timer (HTML)، sub } */
   function html(bn, d) {
@@ -198,5 +211,5 @@
     return { id: p.id, name: p.n, pic: h.pic(p), img: !!(p.img && p.img[0]), price: h.money(e.pr), was: e.was ? '<span class="num">' + h.fm(e.was) + '</span>' : '', pct: e.pct || 0,
       save: e.was && e.was > e.pr ? h.money(e.was - e.pr) : '', timer: e.end ? h.cd(e.end) : '', sub: h.ad ? (e.pct ? (h.dealT || '') : (c.n || 'من المحل')) : (h.dealT || '') };
   }
-  W.RdPoster = { HW: HW, tcClean: tcClean, hidClean: hidClean, hidden: hidden, DESK: DESK, adBn: adBn, forAd: forAd, ttClean: ttClean, offOn: offOn, eff: eff, pdata: pdata, DEVS: DEVS, AD: AD, clean: clean, fit: fit, style: style, forP: forP, KEYS: KEYS, on: on, imgs: imgs, goOf: goOf, PAGES: PAGES, attrs: attrs, html: html, PAL: PAL, DEF: DEF, STYLES: STYLES, ELS: ELS, lay: lay };
+  W.RdPoster = { HW: HW, HG: HG, SHC: SHC, hwCss: hwCss, hwOk: hwOk, tcClean: tcClean, hidClean: hidClean, hidden: hidden, DESK: DESK, adBn: adBn, forAd: forAd, ttClean: ttClean, offOn: offOn, eff: eff, pdata: pdata, DEVS: DEVS, AD: AD, clean: clean, fit: fit, style: style, forP: forP, KEYS: KEYS, on: on, imgs: imgs, goOf: goOf, PAGES: PAGES, attrs: attrs, html: html, PAL: PAL, DEF: DEF, STYLES: STYLES, ELS: ELS, lay: lay };
 })(window);
