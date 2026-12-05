@@ -56,4 +56,30 @@
     };
     document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', end, { passive: true });
   }
+
+  /* ---------- حركات صغيرة (خالد 2026-12-05، موك أب ui-moments). الستايل في app.css (.mo-*) ---------- */
+  // 8) المفتاح بيتمط وهو رايح. بعد الدوسة (بعد ما الكود بتاعه يقلبه)؛ لو الشاشة رسمته من جديد بناخد الجديد من نفس المكان، ولو ماتقلبش مفيش حركة
+  document.addEventListener('click', e => {
+    let s = e.target && e.target.closest ? e.target.closest('.sw') : null; if (!s || still()) return;
+    const p = s.parentElement, was = s.classList.contains('on');
+    setTimeout(() => {
+      if (!s.isConnected) { s = p && p.isConnected ? p.querySelector(':scope > .sw') : null; if (!s) return; }
+      if (s.classList.contains('on') === was) return;
+      s.classList.remove('mo-sw'); void s.offsetWidth; s.classList.add('mo-sw'); clearTimeout(s._moT); s._moT = setTimeout(() => s.classList.remove('mo-sw'), 380);
+    }, 0);
+  }, true);
+  // 9) 🛒 بتتهز لما عدد الطلبات الجديدة يزيد (مش أول ما التطبيق يفتح، ولا لما تبدّل فرع)
+  let lastNew = null, lastKey = '';
+  function newOrders() {
+    const S = window.OwnerStore && OwnerStore.S && OwnerStore.S(); if (!S) return;
+    const n = (S.orders || []).filter(o => OwnerStore.COL(o) === 'new').length;
+    const f = window.Owner && Owner.full && Owner.full();
+    const key = ((window.Branches && Branches.cur) ? String(Branches.cur()) : '') + (f && f.store ? ':f' : ':d');   // الفرع أو المصدر (الملخص / النسخة الكاملة) اتغيّر = بداية جديدة مش طلب جديد
+    const was = key === lastKey ? lastNew : null; lastNew = n; lastKey = key;
+    if (was == null || n <= was || still()) return;
+    const ic = document.querySelector('#tabs button[data-v="store"]:not([hidden]) b'); if (!ic) return;
+    ic.classList.remove('mo-bell'); void ic.offsetWidth; ic.classList.add('mo-bell'); clearTimeout(ic._moT); ic._moT = setTimeout(() => ic.classList.remove('mo-bell'), 1300);
+  }
+  window.addEventListener('owner:data', () => setTimeout(newOrders, 0)); window.addEventListener('owner:full', () => setTimeout(newOrders, 0));
+  window.RdMoments = { newOrders };
 })();

@@ -338,6 +338,7 @@
     animateNumbers(el);
   }
   function go(v, rt) {
+    if (!$(`.view[data-v="${v}"]`)) return;   // مش تبويب (كروت "كل الفروع" عليها data-go = رقم الفرع وbranches.js هو اللي بيفتحها): كانت بتوقّع error
     if (rt) repairTab = rt;
     if (v === cur) { if (rt) paint(v); return; }
     const dir = ORDER.indexOf(v) > ORDER.indexOf(cur) ? 'in-l' : 'in-r';   // RTL: التبويب اللي على الشمال بيدخل من الشمال

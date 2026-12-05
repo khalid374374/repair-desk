@@ -1,2 +1,2 @@
 /* نسخة التطبيق: لازم تبقى زي versionName في android/app/build.gradle. بيتقارن بـ courier.json اللي في الـ release علشان زرار التحديث. */
-window.APP_VER = '1.3.0';
+window.APP_VER = '1.4.0';

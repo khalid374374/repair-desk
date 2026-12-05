@@ -219,7 +219,43 @@
   /* QUIET (خالد 2026-11-09: "الموقع بيفضل يعمل ريفرش"): الرسم اللي جاي من تحديث في الخلفية (الكتالوج اتغيّر، حالة الطلب اتغيّرت، عرض خلص) بيتعمل
      من غير حركة الدخول ومن غير ما الصفحة ترجع لفوق. الحركة للتنقّل اللي العميل عمله بس */
   var QUIET = false;
-  function shell(html, on, noNav) { clearTimers(); app.className = noNav ? '' : 'has-nav'; app.innerHTML = dbarHTML(on) + '<div class="page' + (QUIET ? ' still' : '') + '">' + html + '</div>' + navHTML(on, noNav); badge(); tickTimers(); installMaybe(); markLoading(app); adPick(); rowNav(app); srchBind(); }
+  /* ===== حركات صغيرة (خالد 2026-12-05، اختار الـ 12 من موك أب ui-moments). كلها CSS خفيفة، وبتتقفل لو الموبايل مقفول عنده الحركة ===== */
+  var RMQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function calm() { return !!(RMQ && RMQ.matches); }
+  /* 3) أرقام بتلف: الرقم اللي اتغيّر بس بيلف لفوق والباقي ثابت. أي عنصر عليه data-odo="مفتاح" بيتفتكر رقمه بين الرسمات (السلة بتترسم من الأول مع كل +/−) */
+  var ODO = {};
+  function odo(el, from, to) {
+    from = String(from); to = String(to);
+    if (!el || calm() || from === to) { if (el) el.textContent = to; return; }
+    var n = Math.max(from.length, to.length), pa = from.length < n ? new Array(n - from.length + 1).join(' ') + from : from, off = n - to.length, h = '', any = false;
+    for (var i = off; i < n; i++) {
+      var cb = to.charAt(i - off), ca = pa.charAt(i);
+      if (/[0-9]/.test(cb) && ca !== cb) { any = true; h += '<span class="od"><span class="od-i"><span>' + (/[0-9]/.test(ca) ? ca : '&nbsp;') + '</span><span>' + cb + '</span></span></span>'; }
+      else h += esc(cb);
+    }
+    if (!any) { el.textContent = to; return; }
+    el.innerHTML = h; clearTimeout(el._odT); el._odT = setTimeout(function () { el.textContent = to; }, 560);
+  }
+  function odoScan(root) { (root || app).querySelectorAll('[data-odo]').forEach(function (el) { var k = el.getAttribute('data-odo'), t = el.textContent, o = ODO[k]; ODO[k] = t; if (o != null && o !== t) odo(el, o, t); }); }
+  /* 12) البحث بيتقفل لعدسة: لما خانة البحث اللي فوق تطلع برّه الشاشة (الموبايل)، بيظهر زرار بحث عايم؛ وانت نازل بيتقفل لعدسة، وطالع بيفتح "دوّر على منتج".
+     الدوسة بتطلع لفوق وتفتح البحث. الكمبيوتر ليه شريط البحث الثابت (مفيش زرار) */
+  var FSR = null, FSR_IO = null, FSR_Y = 0;
+  function fsrBind() {
+    if (FSR_IO) { FSR_IO.disconnect(); FSR_IO = null; }
+    var sf = document.getElementById('sf');
+    if (!FSR) {
+      FSR = document.createElement('button'); FSR.type = 'button'; FSR.className = 'fsr'; FSR.setAttribute('aria-label', 'بحث');
+      FSR.innerHTML = '<span aria-hidden="true">🔍</span><em>دوّر على منتج</em>'; document.body.appendChild(FSR);
+      FSR.onclick = function () { var q = document.getElementById('sq'); window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); if (q) setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } }, calm() ? 0 : 380); };
+      addEventListener('scroll', function () { if (!FSR.classList.contains('on')) return; var y = scrollY; if (Math.abs(y - FSR_Y) < 8) return; FSR.classList.toggle('mini', y > FSR_Y); FSR_Y = y; }, { passive: true });
+    }
+    FSR.classList.remove('on', 'mini');
+    if (!sf || !window.IntersectionObserver || wide()) return;
+    FSR_IO = new IntersectionObserver(function (es) { var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0; FSR.classList.toggle('on', out); if (!out) FSR.classList.remove('mini'); FSR_Y = scrollY; });
+    FSR_IO.observe(sf);
+  }
+  var TRK_SEEN = {};   // 6) آخر خطوة اتشافت لكل طلب (الخطوات الجديدة بس بتتعلّم بحركة)
+  function shell(html, on, noNav) { clearTimers(); app.className = noNav ? '' : 'has-nav'; app.innerHTML = dbarHTML(on) + '<div class="page' + (QUIET ? ' still' : '') + '">' + html + '</div>' + navHTML(on, noNav); badge(); tickTimers(); installMaybe(); markLoading(app); adPick(); rowNav(app); srchBind(); odoScan(); fsrBind(); }
   /* ===== الكمبيوتر (خالد 2026-11-26، الدمج بين فكرة 1 و3، tests/ui/shots/store-pc-*.png): كل حاجة هنا بتظهر على 1100+ بس (store.css)، والموبايل زي ما هو.
      الإعدادات من الكاشير (شكل المتجر ← 💻 الكمبيوتر): C.th.pc بعد theme.js clean ===== */
   var PC_DEF = { bar: true, an: true, ln: true, hero: 'side', sd: [{ k: 'auto' }, { k: 'auto' }], why: true, wy: [], row: 'scroll', wd: { k: 'off' } };
@@ -895,8 +931,8 @@
     var upd = function () { var t = n * (e.pr + sel.reduce(function (a, i) { return a + (+p.add[i].p || 0); }, 0)); var el = document.getElementById('ptot'); if (el) el.textContent = fm(t); var pn = document.getElementById('pn'); if (pn) pn.textContent = n > 1 ? n + ' ' : ''; };   // "ضيف 2 للسلة · 12,820": المبلغ مايتلخبطش مع سعر القطعة (مراجعة 2026-11-21)
     upd();
     app.querySelectorAll('[data-ai]').forEach(function (c) { c.onchange = function () { var i = +c.dataset.ai; sel = c.checked ? sel.concat(i) : sel.filter(function (x) { return x !== i; }); upd(); }; });
-    app.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { n = Math.max(1, Math.min(Math.min(20, q), n + +b.dataset.q)); document.getElementById('pq').textContent = n; upd(); }; });
-    var buy = document.getElementById('buy'); if (buy) buy.onclick = function () { var ds = app.querySelectorAll('.gal .dots i'), k = 0; ds.forEach(function (d, i) { if (d.classList.contains('on')) k = i; }); var tk = app.querySelector('.gal .track'), cell = tk && tk.children[k]; addToCart(p.id, n, sel, cell && cell.getBoundingClientRect().bottom > 0 ? cell : buy); };
+    app.querySelectorAll('[data-q]').forEach(function (b) { b.onclick = function () { n = Math.max(1, Math.min(Math.min(20, q), n + +b.dataset.q)); var pqe = document.getElementById('pq'); odo(pqe, pqe.textContent, n); upd(); }; });
+    var buy = document.getElementById('buy'); if (buy) buy.onclick = function () { var ds = app.querySelectorAll('.gal .dots i'), k = 0, tr0 = app.querySelector('.gal .track'); ds.forEach(function (d, i) { if (d.classList.contains('on')) k = i; }); if (tr0 && ds.length) k = Math.max(0, Math.min(ds.length - 1, Math.round(Math.abs(tr0.scrollLeft) / (tr0.clientWidth || 1)))); var tk = app.querySelector('.gal .track'), cell = tk && tk.children[k]; addToCart(p.id, n, sel, cell && cell.getBoundingClientRect().bottom > 0 ? cell : buy); };
     // "اشتري" (خالد 2026-11-21: "للعميل اللي داخل عايز حاجة معينة، توفير خطوات"): على طول لإتمام الطلب. لو نفس الحاجة في السلة مابتتضافش تاني
     var bn = document.getElementById('buynow'); if (bn) bn.onclick = function () {
       // ذكي (خالد 2026-11-21): لو في السلة حاجات تانية بيفتح السلة يشوف كله، ولو الحاجة دي بس على طول لإتمام الطلب
@@ -909,7 +945,9 @@
     var cb = document.getElementById('cmpb'); if (cb) cb.onclick = function () { cmpSheet(p); };
     var pwb = document.getElementById('pwatch'); if (pwb) pwb.onclick = function () { if (pwOn(p, e)) return toast('هنبلّغك على واتساب لو نزل عن ' + fm(pwOn(p, e))); go('#/wish?p=' + encodeURIComponent(p.id) + '&w=price'); };
     var tr = app.querySelector('.gal .track'), dots = app.querySelectorAll('.gal .dots i');
-    if (tr && dots.length) tr.onscroll = function () { var i = Math.round(Math.abs(tr.scrollLeft) / tr.clientWidth); dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); };
+    if (tr && dots.length) { var dAt = 0, dT = 0; tr.onscroll = function () { var i = Math.round(Math.abs(tr.scrollLeft) / tr.clientWidth); if (i === dAt || !dots[i]) return; var was = dAt; dAt = i; clearTimeout(dT);
+      if (calm()) { dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); return; }
+      dots.forEach(function (d, k) { d.classList.toggle('on', k === i || k === was); }); dT = setTimeout(function () { dots.forEach(function (d, k) { d.classList.toggle('on', k === dAt); }); }, 150); }; }
     var real = imgs.filter(Boolean);
     if (tr && real.length) tr.querySelectorAll('img').forEach(function (im, i) { im.style.cursor = 'zoom-in'; im.onclick = function () { viewer(real.map(img), i, p.n, galAt); }; });
     /* الصورة رقم k في المعرض (بعد ما المعرض يروح لها) علشان الصورة تطير منها وترجعلها */
@@ -917,7 +955,7 @@
     miniBar(p, e, real[0]);
     var rl = app.querySelector('[data-rev]'); if (rl) rl.onclick = function () { var el = document.getElementById('revs'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var ra = document.getElementById('rv-all'); if (ra) ra.onclick = function () { document.getElementById('rv-more').hidden = false; ra.remove(); };
-    var fb = app.querySelector('[data-fav]'); if (fb) fb.onclick = function () { var on = toggleFav(p.id); fb.classList.toggle('on', on); fb.textContent = on ? '❤️' : '🤍'; fb.animate && fb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300 }); };
+    var fb = app.querySelector('[data-fav]'); if (fb) fb.onclick = function () { var on = toggleFav(p.id); fb.classList.toggle('on', on); fb.textContent = on ? '❤️' : '🤍'; fb.classList.remove('hpop'); if (on && !calm()) { void fb.offsetWidth; fb.classList.add('hpop'); } };
     app.querySelector('[data-share]').onclick = function () { shareSheet(p, e); };
   }
   /* شارك كصورة (فكرة 4، خالد 2026-12-04): صورة جاهزة بمقاس الستوري (1080×1920) فيها لوجو واسم المحل، صورة المنتج، الاسم، السعر
@@ -1195,9 +1233,9 @@
     if (!c.length) return shell(barHTML('🛒 السلة') + '<div class="empty"><div class="e">🛒</div><b>السلة فاضية</b><p>شوف العروض والمنتجات وضيف اللي يعجبك.</p><button class="btn b1" data-go="#/">تسوّق دلوقتي</button></div>', '#/cart');
     var sub = c.reduce(function (a, x) { return a + lineTotal(x); }, 0);
     // .main / .side: على الكمبيوتر المنتجات يمين والحساب وزرار الطلب شمال (خالد 2026-11-13). على الموبايل display: contents (زي ما هي)
-    var html = barHTML('🛒 السلة', '<span class="num">' + cartCount() + '</span> قطعة') + '<div class="main"><div class="box">' + c.map(function (x) {
+    var html = barHTML('🛒 السلة', '<span class="num" data-odo="cnt">' + cartCount() + '</span> قطعة') + '<div class="main"><div class="box">' + c.map(function (x) {
       var p = P[x.id], adds = (x.add || []).map(function (i) { return (p.add || [])[i]; }).filter(Boolean);
-      return '<div class="ci"><div class="im" data-p="' + esc(p.id) + '">' + pic(p) + '</div><div class="t"><b>' + esc(p.n) + '</b>' + (adds.length ? '<small>+ ' + esc(adds.map(function (a) { return a.n; }).join('، ')) + '</small>' : '') + '<strong>' + money(lineTotal(x)) + '</strong></div><span class="qty"><button data-k="' + esc(x.k) + '" data-d="-1">' + (x.q === 1 ? '🗑' : '−') + '</button><b class="num">' + x.q + '</b><button data-k="' + esc(x.k) + '" data-d="1">+</button></span></div>';
+      return '<div class="ci"><div class="im" data-p="' + esc(p.id) + '">' + pic(p) + '</div><div class="t"><b>' + esc(p.n) + '</b>' + (adds.length ? '<small>+ ' + esc(adds.map(function (a) { return a.n; }).join('، ')) + '</small>' : '') + '<strong>' + money(lineTotal(x)) + '</strong></div><span class="qty"><button data-k="' + esc(x.k) + '" data-d="-1">' + (x.q === 1 ? '🗑' : '−') + '</button><b class="num" data-odo="q' + esc(x.k) + '">' + x.q + '</b><button data-k="' + esc(x.k) + '" data-d="1">+</button></span></div>';
     }).join('') + '</div>';
     if (fixedQ) html += '<div class="banner warn">⚠ فيه حاجات خلصت أو الكمية المتاحة منها قلّت، فالسلة اتظبطت على المتاح.</div>';
     var d = C.del || {};
@@ -1208,8 +1246,8 @@
     var ups = []; c.forEach(function (x) { similar(P[x.id]).forEach(function (y) { if (!inCart[y.id] && ups.indexOf(y) < 0 && avail(y) > 0) ups.push(y); }); });
     if (ups.length) html += '<div class="simw cart-up"><div class="sec"><b>ممكن يعجبك كمان</b></div>' + rowHTML(ups.slice(0, 10)) + '</div>';
     if (waLink()) html += '<a class="btn bs cart-wa" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم، عايز أسأل على الحاجات دي:\n' + c.map(function (x) { return '• ' + P[x.id].n + ' × ' + x.q + ' = ' + fm(lineTotal(x)) + ' ج'; }).join('\n') + '\nالمجموع: ' + fm(sub) + ' ج')) + '">' + WA_SVG.replace('<svg', '<svg style="width:18px;height:18px"') + ' اسأل المحل على السلة دي في واتساب</a>';
-    html += '</div><div class="side"><div class="box sum"><div><span>المجموع</span><span>' + money(sub) + '</span></div><div><span>التوصيل</span><span>بيتحسب في الخطوة الجاية</span></div></div>';
-    html += '<div class="cta"><button class="btn b1" data-go="#/checkout">كمّل الطلب · <span class="num">' + fm(sub) + '</span></button></div></div>';
+    html += '</div><div class="side"><div class="box sum"><div><span>المجموع</span><span>' + money(sub).replace('<span class="num">', '<span class="num" data-odo="sub">') + '</span></div><div><span>التوصيل</span><span>بيتحسب في الخطوة الجاية</span></div></div>';
+    html += '<div class="cta"><button class="btn b1" data-go="#/checkout">كمّل الطلب · <span class="num" data-odo="cta">' + fm(sub) + '</span></button></div></div>';
     shell(html, '#/cart', true);
     app.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { var cc = cart(), x = cc.filter(function (y) { return y.k === b.dataset.k; })[0]; if (!x) return; var nq = x.q + +b.dataset.d; if (nq > 0 && nq + cc.filter(function (y) { return y.id === x.id && y !== x; }).reduce(function (a, y) { return a + y.q; }, 0) > avail(P[x.id])) return toast(limMsg(P[x.id]), 'bad'); if (nq <= 0) cc.splice(cc.indexOf(x), 1); else x.q = nq; setCart(cc); cartPage(); }; });
   }
@@ -1382,9 +1420,9 @@
        بدل طلب تاني. علامة جديدة لو الطلب نفسه اتغيّر (المنتجات / الخدمة / الرقم) */
     var sig = JSON.stringify([body.kind, body.items, body.bill, body.repair, body.wish, digits10((body.cust || {}).phone)]), lf = ls('ridf');   // أساس الطلب بس: لو عدّل الملاحظة أو العنوان بعد ما النت وقع، يفضل نفس الطلب
     body.rid = lf && lf.sig === sig && Date.now() - lf.at < 3 * 3600e3 ? lf.rid : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-    btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = '⏳ بنبعت الطلب...';
+    btn.disabled = true; var old = btn.innerHTML; btn.innerHTML = '<span class="pl" aria-hidden="true">✈</span> بنبعت الطلب...'; btn.classList.add('sending');
     return gw(Object.assign({ action: 'store-order', slug: slug }, body)).then(function (r) {
-      btn.disabled = false; btn.innerHTML = old;
+      btn.disabled = false; btn.innerHTML = old; btn.classList.remove('sending');
       if (!r.ok && (!r.status || r.status >= 500)) ls('ridf', { sig: sig, rid: body.rid, at: Date.now() }); else ls('ridf', null);
       if (!r.ok) {
         toast(r.error || 'الطلب ماتبعتش، جرّب تاني', 'bad');
@@ -1397,7 +1435,9 @@
       var list = ls('orders') || []; list.unshift({ trk: r.trk, no: r.no, at: Date.now(), kind: body.kind, total: r.totals && r.totals.total }); ls('orders', list.slice(0, 40));
       if (canBuzz()) try { navigator.vibrate([20, 40, 20]); } catch (e) {}
       if (body.pay === 'card') { return gw({ action: 'store-pay', trk: r.trk, back: location.href.split('#')[0] + '#/o/' + r.trk }).then(function (pr) { if (pr.url) location.href = pr.url; else { toast(pr.error || 'الدفع مش متاح دلوقتي', 'bad'); go('#/o/' + r.trk + '?new=1'); } return r; }); }
-      go('#/o/' + r.trk + '?new=1'); return r;
+      if (calm()) { go('#/o/' + r.trk + '?new=1'); return r; }
+      btn.disabled = true; btn.classList.add('sent'); btn.innerHTML = '✓ اتبعت';
+      return new Promise(function (res) { setTimeout(function () { go('#/o/' + r.trk + '?new=1'); res(r); }, 650); });
     });
   }
   function checkout() {
@@ -1415,7 +1455,7 @@
       var q = delQuote(sub, loc, pickup), n = document.getElementById('mapn');
       document.getElementById('modeh').innerHTML = pickup ? '🏪 هتستلم من المحل' + (C.shop.addr ? ': ' + esc(C.shop.addr) : '') + (hoursTxt() ? ' — من ' + esc(hoursTxt()) : '') + '. هنبعتلك أول ما يجهز.' : '🚚 ' + (delFreeTxt() || 'التوصيل حسب المسافة') + (C.del && C.del.eta ? ' · ' + esc(C.del.eta) : '');
       if (n) { n.className = 'mapnote ' + (q.out ? 'bad' : q.km != null ? 'ok' : ''); n.textContent = q.out ? '😕 برّه منطقة التوصيل (' + q.km + ' كم)' : q.km != null ? q.km + ' كم · ' + (q.fee ? 'التوصيل ' + fm(q.fee) : 'التوصيل ببلاش 🎉') : 'دوس "حدد مكاني"'; }
-      document.getElementById('sum').innerHTML = '<div><span>المنتجات (' + cartCount() + ')</span><span>' + money(sub) + '</span></div><div><span>التوصيل</span><span class="' + (q.fee === 0 ? 'free' : '') + '">' + (pickup ? 'استلام من المحل' : q.need ? 'حدد مكانك الأول' : q.out ? '—' : q.fee ? money(q.fee) : 'ببلاش 🎉') + '</span></div>' + '<div class="tot"><span>الإجمالي</span><span>' + money(sub + (q.fee || 0)) + '</span></div><div style="font-size:11.5px">الخصم (لو فيه كوبون) بيتحسب لما تأكد.</div>';
+      document.getElementById('sum').innerHTML = '<div><span>المنتجات (' + cartCount() + ')</span><span>' + money(sub) + '</span></div><div><span>التوصيل</span><span class="' + (q.fee === 0 ? 'free' : '') + '">' + (pickup ? 'استلام من المحل' : q.need ? 'حدد مكانك الأول' : q.out ? '—' : q.fee ? money(q.fee) : 'ببلاش 🎉') + '</span></div>' + '<div class="tot"><span>الإجمالي</span><span>' + money(sub + (q.fee || 0)).replace('<span class="num">', '<span class="num" data-odo="ctot">') + '</span></div><div style="font-size:11.5px">الخصم (لو فيه كوبون) بيتحسب لما تأكد.</div>'; odoScan(document.getElementById('sum'));
     };
     getLoc = mapInit(function (l) { loc = l; var m = me(); m.lat = l.lat; m.lng = l.lng; ls('me', m); paint(); });
     adPick(function (a) { if (a.lat != null && getLoc.set) getLoc.set({ lat: a.lat, lng: a.lng }); });
@@ -1643,10 +1683,41 @@
           var local = ls('favs') || [], merged = (r.me.favs || []).concat(local.filter(function (x) { return (r.me.favs || []).indexOf(x) < 0; })).slice(0, 60);
           setAcct({ stok: r.stok, me: r.me }); ls('favs', null);
           if (merged.length !== (r.me.favs || []).length) meSet({ favs: merged });
+          var done = function () { if (after) after(); else go('#/me'); };
+          if (r.fresh || !r.me.name) return nameSheet(r.me.name || m.name || '', r.me.name || '', !!r.me.offers, done);
           toast('أهلًا ' + (r.me.name || '') + ' ✓ دخلت', 'ok');
-          if (after) after(); else go('#/me');
+          done();
         });
       });
+    };
+  }
+  /* الاسم بعد تأكيد الرقم (خالد 2026-12-05، الموك أب اتوافق عليه): مرة بعد أول دخول (أو لو الحساب مالوش اسم)، اختياري.
+     الاسم بيوصل للكاشير في تبويب العملاء، والعروض مقفولة لحد ما هو يفتحها (زي الخصوصية). "مش دلوقتي" = مفيش حاجة بتتبعت */
+  function nameSheet(name0, srvName, offers0, done) {   // name0 = المكتوب جاهز (من طلب قبل كده)، srvName = اللي على السيرفر
+    var dim = document.createElement('div'), sh = document.createElement('div');
+    dim.className = 'vf-dim'; sh.className = 'vf-sheet'; sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-labelledby', 'nm-h');
+    sh.innerHTML = '<div class="vf-gr"></div><button class="vf-x" aria-label="اقفل">✕</button><div class="vf-b">'
+      + '<div class="nm-ok"><i>✓</i> رقمك اتأكد</div>'
+      + '<h3 id="nm-h">اسمك إيه؟ <small class="nm-op">(اختياري)</small></h3>'
+      + '<div class="vf-sub">علشان المحل يعرفك لما تطلب أو يكلمك.</div>'
+      + '<input class="in" id="nm-in" maxlength="40" autocomplete="name" placeholder="اسمك" value="' + esc(name0) + '">'
+      + '<label class="me-sw nm-of"><span><b>🔔 ابعتولي العروض على واتساب</b><small>مرة في الأسبوع بالكتير، وتقدر تقفلها في أي وقت</small></span><input type="checkbox" id="nm-of"' + (offers0 ? ' checked' : '') + '><i></i></label>'
+      + '<button class="btn b1" id="nm-go">خلاص</button><button class="vf-skip" id="nm-no">مش دلوقتي</button></div>';
+    var esc1 = function (e) { if (e.key === 'Escape') close(); }, back1 = function () { close(); };
+    document.addEventListener('keydown', esc1); window.addEventListener('hashchange', back1);
+    var shut = false, close = function (msg) { if (shut) return; shut = true; document.removeEventListener('keydown', esc1); window.removeEventListener('hashchange', back1); sh.classList.remove('on'); dim.classList.remove('on'); setTimeout(function () { sh.remove(); dim.remove(); }, 260); toast(msg || '✓ دخلت', 'ok'); done(); };
+    dim.onclick = function () { close(); }; sh.querySelector('.vf-x').onclick = function () { close(); }; sh.querySelector('#nm-no').onclick = function () { close(); };
+    document.body.appendChild(dim); document.body.appendChild(sh);
+    requestAnimationFrame(function () { dim.classList.add('on'); sh.classList.add('on'); });
+    var inp = sh.querySelector('#nm-in'), go1 = sh.querySelector('#nm-go'); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 300);
+    inp.onkeydown = function (e) { if (e.key === 'Enter') go1.click(); };
+    go1.onclick = function () {
+      var nm = inp.value.replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40), of = sh.querySelector('#nm-of').checked, o = {};
+      if (nm && nm !== srvName) o.name = nm; if (of !== offers0) o.offers = of;
+      if (nm) { var mm = ls('me') || {}; if (!mm.name) { mm.name = nm; ls('me', mm); } }
+      if (!Object.keys(o).length) return close(nm ? 'أهلًا ' + nm + ' ✓' : '');
+      go1.disabled = true; go1.textContent = 'بيتحفظ...';
+      meSet(o).then(function (r) { close(r && r.ok ? (nm ? 'أهلًا ' + nm + ' ✓' : '✓ اتحفظ') : 'دخلت، بس الاسم ماتحفظش. تقدر تكتبه من حسابي ← ⚙️'); }, function () { close('دخلت، بس الاسم ماتحفظش. تقدر تكتبه من حسابي ← ⚙️'); });
     };
   }
   function logout(all) { var A = acct(); setAcct(null); if (A) gw({ action: 'store-logout', slug: slug, stok: A.stok, all: !!all }); toast(all ? 'خرجت من كل الأجهزة' : 'خرجت من حسابك', 'ok'); go('#/me'); }
@@ -1887,8 +1958,9 @@
         if (reply) html += '<div class="box reply"><h4>💬 رد المحل' + (o.info.replyAt ? ' <small>' + new Date(o.info.replyAt).toLocaleString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' }) + '</small>' : '') + '</h4><div class="rtx">' + esc(reply) + '</div></div>';
         if (o.pay === 'card' && o.pay_state !== 'paid' && !bad) html += '<div class="box"><h4>💳 الدفع بالفيزا ' + (o.pay_state === 'fail' ? '<small style="color:var(--rd)">الدفع ماتمّش</small>' : '') + '</h4><button class="btn b1" id="paynow" style="width:100%">ادفع دلوقتي · <span class="num">' + fm(o.totals.total) + '</span></button></div>';
         if (o.pay_state === 'paid') html += '<div class="banner" style="background:var(--okbg);color:var(--okc)">✓ اتدفع ' + (o.pay === 'card' ? 'بالفيزا' : o.pay === 'voda' ? 'بفودافون كاش' : 'بانستا') + '</div>';
-        html += '<div class="box"><div class="trk">' + (bad ? '<div class="x"><i>✕</i><span><b>' + esc(lab(o.kind, o.pickup, s, ask, reply)) + '</b><small>' + tm(at[s]) + '</small></span></div>'
-          : flow.map(function (f, i) { var c = i < idx || (i === idx && s === 'done') ? 'd' : i === idx ? 'c' : 'n'; return '<div class="' + c + '"><i>' + (c === 'd' ? '✓' : c === 'c' ? esc((ST_ORDER[f] || [''])[0]) : '') + '</i><span><b>' + esc(lab(o.kind, o.pickup, f, ask, reply)) + '</b><small>' + (i <= idx ? tm(at[f]) : '—') + '</small></span></div>'; }).join('')) + '</div></div>';
+        var jf = TRK_SEEN[trk]; jf = jf == null ? -1 : jf; TRK_SEEN[trk] = idx;
+        html +='<div class="box"><div class="trk">' + (bad ? '<div class="x"><i>✕</i><span><b>' + esc(lab(o.kind, o.pickup, s, ask, reply)) + '</b><small>' + tm(at[s]) + '</small></span></div>'
+          : flow.map(function (f, i) { var c = i < idx || (i === idx && s === 'done') ? 'd' : i === idx ? 'c' : 'n'; return '<div class="' + c + (i > jf && i <= idx && !calm() ? ' jst" style="--jd:' + ((i - jf - 1) * 0.22).toFixed(2) + 's' : '') + '"><i>' + (c === 'd' ? '✓' : c === 'c' ? esc((ST_ORDER[f] || [''])[0]) : '') + '</i><span><b>' + esc(lab(o.kind, o.pickup, f, ask, reply)) + '</b><small>' + (i <= idx ? tm(at[f]) : '—') + '</small></span></div>'; }).join('')) + '</div></div>';
         if (o.kind !== 'wish' && s === 'done') html += '<div id="shopbox"></div>';   // رأيك في المحل (2026-11-21)
         if (o.kind === 'order' && s === 'done' && (o.items || []).length) html += '<div id="rvbox"></div>';   // قيّم اللي اشتريته (بعد ما وصل)
         if ((o.items || []).length || o.totals) {
@@ -1994,7 +2066,7 @@
   function render() {
     if (!C) return;
     var h = location.hash || '#/', path = h.split('?')[0], q = new URLSearchParams(h.split('?')[1] || ''), seg = path.slice(2).split('/');
-    if (!QUIET) { var tt = document.getElementById('toast'); if (tt && /bad/.test(tt.className)) { clearTimeout(toast.t); tt.className = ''; } }   // رسالة خطأ من الصفحة اللي فاتت ماتفضلش فوق الصفحة الجديدة
+    if (!QUIET) { var tt = document.getElementById('toast'); if (tt && /\bbad\b/.test(tt.className)) { clearTimeout(toast.t); tt.className = ''; } }   // رسالة خطأ من الصفحة اللي فاتت ماتفضلش فوق الصفحة الجديدة
     /* خالد 2026-11-16: الرجوع من منتج بيرجّعك لنفس المكان. كل صفحة بتحفظ مكانها في history.state (saveY)؛
        الصفحة اللي اتزارت قبل كده (رجوع/قدام/ريفرش) بترجع لمكانها، والجديدة بتبدأ من فوق */
     var backY = !QUIET && history.state && typeof history.state.y === 'number' ? history.state.y : null;
@@ -2049,6 +2121,8 @@
     var t = e.target.closest('[data-add]'); if (t) { e.stopPropagation(); var cd = t.closest('.pc, .sc'); return addToCart(t.dataset.add, 1, [], cd && cd.querySelector('.img')); }
     if (e.target.closest('[data-clear-seen]')) { ls('seen', []); return render(); }
     var g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); return go(g.dataset.go); }
+    // اللينك اللي بالمسار (404.html فيها <base href="/repair-desk/s/">): <a href="#/..."> كان بيروح لـ /s/#/... من غير اسم المحل وبيطلع من التطبيق المتثبّت
+    var ha = P404 && e.target.closest('a[href^="#"]'); if (ha) { e.preventDefault(); return go(ha.getAttribute('href')); }
     var p = e.target.closest('[data-p]'); if (p && !e.target.closest('a')) return go('#/p/' + encodeURIComponent(p.dataset.p));
     var b = e.target.closest('[data-back]'); if (b) { if (history.length > 1 && !b.dataset.back) history.back(); else go(b.dataset.back || '#/'); }
   });
@@ -2086,9 +2160,16 @@
     var v = accentVars(ac, window.RdTheme && C.th ? RdTheme.bgs() : null); for (var k in v) document.documentElement.style.setProperty(k, v[k]);
     document.title = C.shop.name || 'المتجر';
     // فروع: التثبيت بشكل الرئيسي ولينكه (ولينك الرئيسي بيفتح الفرع اللي العميل اختاره)
-    document.getElementById('mf').href = ST + ((brCur() && BR.main) || slug) + '/manifest.json';
+    var mfs = (brCur() && BR.main) || slug;
+    var mfe = document.getElementById('mf'), mfn = ST + mfs + '/manifest.json';
+    if (PATH_SLUG && PATH_SLUG === mfs) {   // اللينك اللي بالمسار: تطبيق لوحده (scope = /s/<slug>/)، بس لو manifest-p.json اترفع (الكاشير نشر بعد التحديث)، وإلا العادي علشان التثبيت مايبوظش
+      var mfp = ST + mfs + '/manifest-p.json';
+      if (MFP[mfs] === true) mfn = mfp;
+      else if (MFP[mfs] == null) { MFP[mfs] = 'w'; fetch(mfp, { cache: 'no-cache' }).then(function (r) { MFP[mfs] = !!r.ok; if (r.ok && mfe.href !== mfp) mfe.href = mfp; }).catch(function () { MFP[mfs] = null; }); }
+    }
+    if (mfe.href !== mfn) mfe.href = mfn;
     // نفس PNG المربعة للمتجر المثبّت على iOS ولأيقونة التبويب؛ اللوجو الخام يفضل لواجهة المتجر فقط.
-    var installIcon = C.shop._i192 ? ST + C.shop._i192.split('/').map(encodeURIComponent).join('/') : C.shop.i192 ? img(C.shop.i192) : new URL('icon-192.png', location.href).href;   // أيقونة الموقع نفسه (كانت ST + اسمها = ملف مش موجود = كوكب المتصفح)
+    var installIcon = C.shop._i192 ? ST + C.shop._i192.split('/').map(encodeURIComponent).join('/') : C.shop.i192 ? img(C.shop.i192) : new URL('icon-192.png', document.baseURI).href;   // أيقونة الموقع نفسه (كانت ST + اسمها = ملف مش موجود = كوكب المتصفح)
     var ati = document.getElementById('ati'), fav = document.getElementById('fav');
     if (ati && ati.href !== installIcon) ati.href = installIcon;
     if (fav && fav.href !== installIcon) fav.href = installIcon;
@@ -2099,10 +2180,10 @@
       .then(function (j) { var txt = JSON.stringify(j), same = txt === loadCat.sig; loadCat.sig = txt; set(j); try { localStorage.setItem('rds_cat_' + slug, txt); } catch (e) {} if (quiet && !same) refresh(); })
       .catch(function (st) { if (C) return; var old = null; try { old = JSON.parse(localStorage.getItem('rds_cat_' + slug)); } catch (e) {} if (old) { set(old); render(); toast('مفيش نت — بتشوف آخر نسخة', 'bad'); } else fail(st === 400 || st === 404 ? 'المتجر ده مش موجود' : 'مفيش نت. جرّب تاني.'); });
   }
-  function set(j) { C = j; C.shop = C.shop || {}; if (PREV_TH) C.th = PREV_TH; P = {}; (C.p || []).forEach(function (p) { P[p.id] = p; }); brand(); theme(); }
+  function set(j) { C = j; C.shop = C.shop || {}; if (PREV_TH) C.th = PREV_TH; if (PREV_NT != null) C.notice = PREV_NT; P = {}; (C.p || []).forEach(function (p) { P[p.id] = p; }); brand(); theme(); }
   // صفحة "شكل المتجر" في الكاشير بتبعت الثيم اللي بيتعدّل (theme.js message): بيتلبس من غير حفظ، والمتجر بيترسم تاني
-  var PREV_TH = null;
-  if (window.RdTheme) { RdTheme.onPreview = function (th) { PREV_TH = th; if (!C) return; C.th = th; theme(); refresh(); }; RdTheme.onChange = function () { if (C) { theme(); refresh(); } }; }
+  var PREV_TH = null, PREV_NT = null;   // PREV_NT: الإعلان اللي بيتكتب في "شكل المتجر" (معاينة بس)
+  if (window.RdTheme) { RdTheme.onPreview = function (th, nt) { PREV_TH = th; if (nt != null) PREV_NT = nt; if (!C) return; C.th = th; if (PREV_NT != null) C.notice = PREV_NT; theme(); refresh(); }; RdTheme.onChange = function () { if (C) { theme(); refresh(); } }; }
 
   /* ---------- متجر واحد لكل الفروع (خالد 2026-11-18، فكرة 1) ----------
      branches.json جنب الكتالوج (السيرفر بيكتبه لو الفرع الرئيسي مشغّل "متجر واحد"): الفروع وشكل الرئيسي.
@@ -2159,9 +2240,14 @@
   // "جرّب تاني" في صفحة الغلط: من غير onclick جوه الـ HTML (حماية الصفحة CSP بتمنع الكود اللي جوه الـ HTML)
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-reload]')) location.reload(); });
   function fail(t) { app.className = ''; app.innerHTML = '<div class="closed"><div class="e">🛍</div><b>' + esc(t) + '</b><p>اتأكد من اللينك أو جرّب تاني بعد شوية.</p><button class="btn b1" style="margin-top:14px" data-reload>جرّب تاني</button></div>'; }
+  var MFP = {};   // manifest-p.json موجود؟ لكل محل: true / false / 'w' (بنشوف)
+  var P404 = document.documentElement.hasAttribute('data-p404'), PATH_SLUG = (function () { var m = P404 && location.pathname.match(/\/s\/([a-z0-9-]{1,40})\/?$/i); return m ? m[1].toLowerCase() : ''; })();
   function boot() {
     var qs = new URLSearchParams(location.search), host = location.hostname;
     slug = (qs.get('s') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+    // اللينك اللي بالمسار …/s/<slug>/ (404.html على GitHub Pages، tools/store-404.js). ?s= (الفروع) بيكسب
+    if (!slug && PATH_SLUG) slug = PATH_SLUG;
+    if (P404 && !PATH_SLUG) { location.replace(new URL('../', document.baseURI).href); return; }   // صفحة مش موجودة في الموقع (مش متجر): للصفحة الرئيسية
     var pre = slug ? Promise.resolve() : !/github\.io$|^localhost$|^127\.|^$/.test(host)
       ? fetch(ST + '_d/' + encodeURIComponent(host.toLowerCase()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { slug = (j && j.s) || ''; }).catch(function () {})
       : Promise.resolve();

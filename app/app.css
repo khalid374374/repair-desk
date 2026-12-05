@@ -394,3 +394,22 @@ body.light .st-kp em { color: #15803d; } body.light .st-kp em.dn { color: #c6282
 .st-acc summary { font-weight: 900; font-size: 14px; list-style: none; display: flex; justify-content: space-between; cursor: pointer; } .st-acc summary::-webkit-details-marker { display: none; } .st-acc summary::after { content: '▾'; color: var(--mut); transition: transform .2s var(--ease); } .st-acc details[open] summary { margin-bottom: 6px; } .st-acc details[open] summary::after { transform: rotate(180deg); }
 .st-none { font-size: 12.5px; padding: 2px 0; } .st-tip { color: var(--mut); font-size: 11.5px; font-weight: 700; margin-top: 6px; line-height: 1.6; }
 .st-cpl { margin-top: 10px; } .st-cpk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px; } .st-cpk .act { justify-content: center; } .st-shr { width: 100%; justify-content: center; margin-top: 8px; }
+
+/* حركات صغيرة (خالد 2026-12-05، موك أب ui-moments): body.still بيوقفها كلها (السطر العام فوق) و reduced-motion تحت */
+/* 11) "دوّر على تحديث": حلقة بتلف حوالين السهم ← ✓ */
+.upd-ic { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; font-style: normal; flex: none; }
+.upd-ic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid transparent; }
+.upd-run .upd-ic::after { border-color: color-mix(in srgb, var(--gr) 22%, transparent); border-top-color: var(--gr); animation: updSpin .8s linear infinite; }
+.upd-ok .upd-ic { color: #fff; font-weight: 900; } .upd-ok .upd-ic::after { background: var(--gr); z-index: -1; animation: updPop .4s cubic-bezier(.3, 1.6, .5, 1); }
+.upd-ok .upd-ic { isolation: isolate; }
+.upd-new .upd-ic { animation: updHop .9s ease-in-out 2; }
+@keyframes updSpin { to { rotate: 360deg; } } @keyframes updPop { from { scale: .2; } to { scale: 1; } }
+@keyframes updHop { 0%, 100% { translate: 0 0; } 30% { translate: 0 -6px; } 55% { translate: 0 0; } 70% { translate: 0 -2px; } }
+/* 8) المفتاح بيتمط وهو رايح (الدايرة يمين، و on = translateX(-18px)) */
+.sw.mo-sw.on i { animation: moSwOn .34s cubic-bezier(.5, 0, .3, 1); } .sw.mo-sw:not(.on) i { animation: moSwOff .34s cubic-bezier(.5, 0, .3, 1); }
+@keyframes moSwOn { 0% { transform: none; width: 22px; } 45% { transform: none; width: 34px; } 100% { transform: translateX(-18px); width: 22px; } }
+@keyframes moSwOff { 0% { transform: translateX(-18px); width: 22px; } 45% { transform: translateX(-6px); width: 34px; } 100% { transform: none; width: 22px; } }
+/* 9) 🛒 في التابات بتتهز لما طلب جديد يوصل */
+#tabs button b.mo-bell { display: inline-block; transform-origin: 50% 15%; animation: moBell 1.2s ease-in-out; }
+@keyframes moBell { 0% { rotate: 0deg; } 10% { rotate: 18deg; } 22% { rotate: -14deg; } 34% { rotate: 10deg; } 46% { rotate: -6deg; } 58% { rotate: 3deg; } 70%, 100% { rotate: 0deg; } }
+@media (prefers-reduced-motion: reduce) { .upd-run .upd-ic::after, .upd-ok .upd-ic::after, .upd-new .upd-ic, .sw.mo-sw i, #tabs button b.mo-bell { animation: none !important; } }

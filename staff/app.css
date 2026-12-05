@@ -161,3 +161,14 @@ html.light { background: #eef3fb; }
 .setrow { display: flex; align-items: center; gap: 10px; background: var(--card2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 12px 0 8px; }
 .setrow span { flex: 1; display: grid; gap: 3px; min-width: 0; } .setrow small { color: var(--mut); font-size: 12.5px; font-weight: 700; } .setrow small.on { color: var(--gr); }
 .setrow .btn.sm { flex: none; padding: 10px 14px; font-size: 14px; margin: 0; }
+
+/* 7) اسحب علشان تأكّد "اتسلّم" (خالد 2026-12-05، موك أب ui-moments) */
+.swp { position: relative; height: 58px; border-radius: 18px; background: #22c55e1f; border: 1px solid #22c55e55; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; --p: 0; }
+.swp-f { position: absolute; inset-block: 0; inset-inline-start: 0; width: calc(58px + (100% - 58px) * var(--p)); background: linear-gradient(180deg, #22c55e, #15803d); border-radius: 17px; transition: width .35s var(--spring); }
+.swp-t { position: absolute; inset: 0; display: grid; place-items: center; padding-inline-start: 58px; padding-inline-end: 10px; font-weight: 900; font-size: 15px; color: var(--gr); opacity: calc(1 - var(--p) * 2.6); pointer-events: none; text-align: center; }
+.swp-k { position: absolute; padding: 0; border: 0; top: 3px; inset-inline-start: 3px; width: 50px; height: 50px; border-radius: 15px; background: #fff; color: #15803d; font-size: 22px; font-weight: 900; box-shadow: 0 4px 12px #0004; transition: transform .35s var(--spring); cursor: grab; touch-action: none; }
+.swp.drag .swp-k, .swp.drag .swp-f { transition: none; } .swp.drag .swp-k { cursor: grabbing; }
+.swp.done .swp-t { opacity: 1; color: #fff; padding-inline-start: 10px; padding-inline-end: 58px; } .swp.done .swp-k { transition: transform .25s var(--ease); }
+.swp.nudge .swp-k { animation: swpNudge .6s var(--ease); }
+@keyframes swpNudge { 0%, 100% { translate: 0 0; } 30% { translate: -16px 0; } 55% { translate: 0 0; } 75% { translate: -6px 0; } }
+@media (prefers-reduced-motion: reduce) { .swp-k, .swp-f { transition: none !important; } .swp.nudge .swp-k { animation: none; } }

@@ -36,7 +36,7 @@
       <div class="st-sec">📱 التطبيق</div>
       <div class="card"><div class="st-row col"><b>يفتح على</b><div class="seg st-seg" id="s-tab">${TABS.map(([v, l]) => `<button type="button" data-v="${v}" class="${read('rdo_tab', 'home') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <button class="tk" id="m-refresh">🔄 <span class="t"><b>حدّث البيانات دلوقتي</b></span></button>
-        <button class="tk" id="m-upd">⬆ <span class="t"><b>دوّر على تحديث</b><small id="m-upd-s">النسخة ${esc(window.APP_VER || '')}</small></span></button>
+        <button class="tk" id="m-upd"><i class="upd-ic">⬆</i> <span class="t"><b>دوّر على تحديث</b><small id="m-upd-s">النسخة ${esc(window.APP_VER || '')}</small></span></button>
         <button class="tk" id="m-unlink">🔓 <span class="t"><b>افصل الموبايل ده</b><small>علشان تربطه تاني: كود من الكاشير، أو ادخل بحساب المحل</small></span></button></div>`;
   }
   function open() {
@@ -71,8 +71,12 @@
     document.querySelectorAll('[data-brgo]').forEach(b => b.onclick = () => window.Branches && Branches.switchTo(+b.dataset.brgo));
     $('#m-bradd').onclick = () => window.Branches && Branches.startAdd();
     const brrm = $('#m-brrm'); if (brrm) brrm.onclick = async () => { if (!confirm('تشيل الفرع ده من الموبايل؟')) return; if (window.AppLock && !(await AppLock.confirm('علشان تشيل الفرع'))) return; Branches.removeCurrent(); };
-    if (window.RD_WEB) { const b = $('#m-upd'); b.querySelector('b').textContent = 'حدّث للنسخة الأخيرة'; $('#m-upd-s').textContent = 'نسخة الآيفون بتتحدّث لوحدها، والزرار ده بيجيبها دلوقتي'; b.onclick = async () => { $('#m-upd-s').textContent = 'بيحمّل...'; try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {} location.reload(); }; } else
-    $('#m-upd').onclick = async () => { const s = $('#m-upd-s'); s.textContent = 'بيدوّر...'; const r = window.OwnerLink ? await OwnerLink.checkUpdate(true) : {}; s.textContent = r.update ? `فيه نسخة جديدة ${r.update}: زرار التحديث فوق` : r.latest ? `عندك آخر نسخة (${window.APP_VER})` : (r.error || ''); };
+    if (window.RD_WEB) { const b = $('#m-upd'); b.querySelector('b').textContent = 'حدّث للنسخة الأخيرة'; $('#m-upd-s').textContent = 'نسخة الآيفون بتتحدّث لوحدها، والزرار ده بيجيبها دلوقتي'; b.onclick = async () => { if (b.classList.contains('upd-run')) return; b.classList.add('upd-run'); $('#m-upd-s').textContent = 'بيحمّل...'; try { const g = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (g) await g.update(); } catch (e) {} location.reload(); }; } else
+    // 11) الحلقة (خالد 2026-12-05، موك أب ui-moments): السهم بيتحوّط بدايرة بتلف وهو بيدوّر، وبعدين ✓ لو عندك آخر نسخة أو ⬆ بيتنطط لو فيه جديدة. دوسة تانية وهو بيدوّر مالهاش أثر
+    $('#m-upd').onclick = async () => { const b = $('#m-upd'), s = $('#m-upd-s'), ic = b.querySelector('.upd-ic'); if (b.classList.contains('upd-run')) return; clearTimeout(b._t); b.classList.remove('upd-ok', 'upd-new'); b.classList.add('upd-run'); if (ic) ic.textContent = '⬆'; s.textContent = 'بيدوّر...';
+      const r = window.OwnerLink ? await OwnerLink.checkUpdate(true).catch(() => ({ error: 'مفيش نت' })) : {}; if (!b.isConnected) return; b.classList.remove('upd-run');
+      s.textContent = r.update ? `فيه نسخة جديدة ${r.update}: زرار التحديث فوق` : r.latest ? `عندك آخر نسخة (${window.APP_VER})` : (r.error || '');
+      if (r.latest && ic) { ic.textContent = '✓'; b.classList.add('upd-ok'); b._t = setTimeout(() => { b.classList.remove('upd-ok'); ic.textContent = '⬆'; }, 2500); } else if (r.update) b.classList.add('upd-new'); };
     $('#m-unlink').onclick = async () => { if (!confirm('تفصل الموبايل ده من الكاشير؟')) return; if (window.AppLock && !(await AppLock.confirm('علشان تفصل الموبايل'))) return; history.back(); if (window.OwnerLink) OwnerLink.forget(); };   // البصمة الأول علشان مايتفصلش بالغلط
   }
   // أول فتح للإعدادات كان بياخد ~0.6 ثانية على موبايل متوسط (الإيموجي والستايل بيتحمّلوا أول مرة)، والمرة التانية 0.06.

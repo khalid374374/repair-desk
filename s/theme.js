@@ -224,7 +224,7 @@
   W.addEventListener('message', function (e) {
     if (W.parent === W || e.source !== W.parent || !e.data || e.data.rd !== 'theme') return;
     W.RdTheme.preview = true; var th = e.data.th; if (th && (e.data.pm === 'light' || e.data.pm === 'dark')) { th = JSON.parse(JSON.stringify(th)); th.m = e.data.pm; }   // pm: بتعدّل ألوان الفاتح/الغامق
-    if (W.RdTheme.onPreview) W.RdTheme.onPreview(th);
+    if (W.RdTheme.onPreview) W.RdTheme.onPreview(th, typeof e.data.nt === 'string' ? e.data.nt.slice(0, 160) : null);   // nt: إعلان فوق المتجر (المسودة)
   });
   W.RdTheme = { PRESETS: PRESETS, ORDER: ORDER, FONTS: FONTS, CITIES: CITIES, SECS: SECS, SEC_N: SEC_N, clean: clean, apply: apply, mode: mode, bgs: bgs, lum: lum, lightSurf: lightSurf, isDark: isDark, homeTop: homeTop, startTick: startTick, maghrib: maghrib, sunset: sunset, cur: function () { return CUR; } };
 })(window);

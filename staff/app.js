@@ -71,8 +71,42 @@
   function askDone(o) {
     sheet(`<h3>✓ اتسلّم لـ ${esc(o.cust.name)}؟</h3><div class="lbl num">W-${o.no} · ${esc(o.items)}</div>
       ${o.pay === 'cash' && !o.paid && o.kind !== 'repair' ? `<div class="bigq"><small>خدت من العميل</small><b class="num">${fmt(o.total)}</b> <small>ج كاش</small></div>` : `<div class="bigq g"><small>${o.kind === 'repair' ? 'الحساب في المحل' : 'مدفوع قبل كده'}</small><b>✓</b><small>ماتاخدش فلوس</small></div>`}
-      <button class="btn ok" data-yes="${esc(o.id)}">✓ ${o.pay === 'cash' && !o.paid && o.kind !== 'repair' ? 'أيوه، سلّمته وخدت الفلوس' : 'أيوه، سلّمته'}</button>
+      ${swp(o.id, o.pay === 'cash' && !o.paid && o.kind !== 'repair' ? 'اسحب لو سلّمته وخدت الفلوس' : 'اسحب لو سلّمته')}
       <button class="btn ghost" data-prob="${esc(o.id)}">⚠ فيه مشكلة (العميل مش موجود / مش عايزه)</button>`);
+  }
+  /* 7) اسحب علشان تأكّد (خالد 2026-12-05، موك أب ui-moments): "اتسلّم" بالسحب للآخر بدل دوسة، علشان مايتسجلش بالغلط والموبايل في الجيب أو الإيد.
+     سيبته قبل 85% = بيرجع. دوسة من غير سحب = الزرار بيتهز شوية والكلام بيقول "اسحب الزرار للآخر". الكيبورد/قارئ الشاشة (Enter) = تأكيد على طول */
+  const swp = (id, label) => `<div class="swp" data-swp="${esc(id)}"><div class="swp-f"></div><span class="swp-t">${label}</span><button type="button" class="swp-k" data-swk="${esc(id)}" aria-label="${label}">←</button></div>`;
+  let drag = null, dragEnd = 0;
+  const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function swpDone(box) {
+    if (!box || box.classList.contains('done')) return;
+    const k = box.querySelector('.swp-k'), max = box.clientWidth - k.offsetWidth - 8, rtl = getComputedStyle(box).direction === 'rtl';
+    box.classList.add('done'); box.style.setProperty('--p', 1); k.style.transform = `translateX(${rtl ? -max : max}px)`; k.textContent = '✓'; box.querySelector('.swp-t').textContent = '✓ اتسجل';
+    const id = box.dataset.swp; setTimeout(() => { close(); send('done', id); }, reduce() || window.__fast ? 0 : 420);
+  }
+  document.addEventListener('pointerdown', e => {
+    const k = e.target.closest && e.target.closest('.swp-k'); if (!k || e.button > 0) return; const box = k.parentElement; if (box.classList.contains('done')) return;
+    drag = { k, box, x0: e.clientX, max: Math.max(1, box.clientWidth - k.offsetWidth - 8), dx: 0, id: e.pointerId, rtl: getComputedStyle(box).direction === 'rtl' };
+    try { k.setPointerCapture(e.pointerId); } catch (er) {} box.classList.add('drag'); box.classList.remove('nudge');
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = Math.max(0, Math.min(drag.max, drag.rtl ? drag.x0 - e.clientX : e.clientX - drag.x0)); drag.dx = dx;
+    drag.k.style.transform = `translateX(${drag.rtl ? -dx : dx}px)`; drag.box.style.setProperty('--p', (dx / drag.max).toFixed(3));
+  });
+  const swpEnd = e => {
+    if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; d.box.classList.remove('drag');
+    if (d.dx > 6) dragEnd = Date.now();
+    if (e.type === 'pointerup' && d.dx >= d.max * 0.85) return swpDone(d.box);
+    d.k.style.transform = ''; d.box.style.setProperty('--p', 0);
+  };
+  document.addEventListener('pointerup', swpEnd); document.addEventListener('pointercancel', swpEnd);
+  function swpTap(k, e) {
+    const box = k.parentElement;
+    if (e.detail === 0) return swpDone(box);   // Enter / قارئ الشاشة
+    if (Date.now() - dragEnd < 400 || box.classList.contains('done')) return;
+    box.querySelector('.swp-t').textContent = 'اسحب الزرار للآخر ←'; box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
   }
   function askHand() {
     const L = owes();
@@ -127,6 +161,7 @@
     if (t.dataset.act === 'out') return send('out', t.dataset.id);
     if (t.dataset.act === 'done') { const o = byId(t.dataset.id); return o && askDone(o); }
     if (t.dataset.yes) { close(); return send('done', t.dataset.yes); }
+    if (t.dataset.swk) return swpTap(t, e);
     if (t.dataset.prob) { const o = byId(t.dataset.prob); return o && problem(o); }
     if (t.dataset.pr) { close(); return send('prob', t.dataset.pid, t.dataset.pr); }
     if (t.dataset.hand) return askHand();
