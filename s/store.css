@@ -795,13 +795,13 @@ html.lbx-on, html.lbx-on body { overflow: hidden; }
 }
 @media (min-width: 1100px) and (prefers-reduced-motion: reduce) { html.pc-an .dbar, html.pc-an .dbar::after { animation: none; } }
 /* الشريط زي فيديو خالد (2026-12-05): فوق خالص = شريط بعرض الشاشة من غير خلفية، ولما تنزل يتلم من الجنبين ويبقى كبسولة في النص (نفس الطول)، ويرجع لما تطلع فوق.
-   الحركة: left/right/top/border-radius + شفافية الخلفية (::before) بس؛ مفيش blur ولا تغيير خط/حشو/ظل (كانوا بيقطّعوا على ×4). html.db-sm من dbTick في store.js. */
+   الحركة: dbFlip (transform) + شفافية الخلفية (::before)؛ مفيش blur ولا تغيير خط/حشو/ظل (كانوا بيقطّعوا على ×4). html.db-sm من dbTick في store.js. */
 @media (min-width: 1100px) {
   html.pc-bar .dbar { inset-inline: auto; left: max(28px, calc(50% - 692px)); right: max(28px, calc(50% - 692px)); background: none !important; box-shadow: none; }
   html.pc-bar .dbar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -2; pointer-events: none;
     background: radial-gradient(130% 120% at 100% 0%, #1f5fae, transparent 60%), linear-gradient(160deg, #0a1a44, #10275e); box-shadow: 0 16px 40px #050a2a55, inset 0 1px 0 #ffffff1f; }
   html[data-th].pc-bar .dbar::before { background: var(--th-hd, linear-gradient(160deg, #0a1a44, #10275e)); }
-  html.pc-an.pc-bar .dbar { transition: left .45s cubic-bezier(.2, .8, .2, 1), right .45s cubic-bezier(.2, .8, .2, 1), top .45s cubic-bezier(.2, .8, .2, 1), border-radius .45s, color .3s; } html.pc-an.pc-bar .dbar::before { transition: opacity .35s ease; }
+  html.pc-an.pc-bar .dbar { transition: color .3s; }   /* المكان والعرض بيتحركوا بالـ transform من dbFlip في store.js (مش transition على left/right) */ html.pc-an.pc-bar .dbar::before { transition: opacity .35s ease; }
   /* فوق خالص */
   html.pc-bar:not(.db-sm) .dbar { top: 0; left: 0; right: 0; border-radius: 0; color: var(--ink); padding-inline: 28px; }
   html.pc-bar:not(.db-sm) .dbar::before, html.pc-bar:not(.db-sm) .dbar::after { opacity: 0; }
@@ -999,3 +999,5 @@ html.dk .timer.soon { background: #2a1f4a; color: #d4c2ff; }
 .fsr.mini { max-width: 44px; padding: 0 13px; } .fsr em { font-style: normal; transition: opacity .15s; } .fsr.mini em { opacity: 0; }
 @media (min-width: 1100px) { .fsr { display: none; } }
 @media (prefers-reduced-motion: reduce) { .btn.sending .pl, .od-i, [data-fav].hpop, [data-fav].hpop::after, .trk .jst i, .trk .jst b, .bk-me::before, .bk-me::after { animation: none !important; } .bk-me::before, .bk-me::after { display: none; } .fsr { transition: none; } }
+/* الحركات اللي برّه الشاشة واقفة (zz من store.js pzScan)، وبتكمل من نفس مكانها لما ترجع */
+.pst.zz, .pst.zz *, .pst.zz *::before, .pst.zz *::after, .ld.zz::after { animation-play-state: paused !important; }

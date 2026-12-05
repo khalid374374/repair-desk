@@ -1,6 +1,6 @@
 /* متجر المحل: الصفحة تفتح بسرعة ومن غير نت (ملفات الصفحة + آخر كتالوج + الصور اللي اتشافت).
    الطلبات والتتبّع (gateway) مابتتخزنش أبدًا. غيّر V مع كل تعديل في ملفات الصفحة. */
-var V = 'rds-66', SHELL = ['./', './index.html', './store.css', './store.js', './poster.css', './poster.js', './theme.css', './theme.js'];
+var V = 'rds-67', SHELL = ['./', './index.html', './store.css', './store.js', './poster.css', './poster.js', './theme.css', './theme.js'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL).then(function () { return c.add('../404.html').catch(function () {}); }); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V && k.indexOf('rds-') === 0; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
@@ -18,6 +18,10 @@ self.addEventListener('fetch', function (e) {
       .catch(function () { return caches.match(p4).then(function (h) { return h ? h.text().then(function (t) { return new Response(t, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }); }) : fetch(e.request); }); }));
     return;
   }
-  // ملفات الصفحة: من النت الأول وبعدين المتخزن (علشان التحديثات توصل)
-  if (u.origin === self.location.origin) e.respondWith(fetch(e.request).then(function (r) { var cp = r.clone(); caches.open(V).then(function (c) { c.put(e.request, cp); }); return r; }).catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (h) { return h || caches.match('./index.html'); }); }));
+  // ملفات الصفحة (خالد 2026-12-05: "المتصفح يحفظ بدل ما يسترجع كل مرة"): من المتخزن على طول، وفي نفس الوقت بنجيب الجديد من النت ونخزنه للمرة الجاية.
+  // تعديل جديد بيوصل من الفتحة اللي بعدها (V الجديد بيتخزن كله مرة واحدة، فمفيش خلط بين ملفات نسختين).
+  if (u.origin === self.location.origin) e.respondWith(caches.open(V).then(function (c) { return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    var net = fetch(e.request).then(function (r) { if (r.ok && r.type === 'basic') c.put(e.request, r.clone()); return r; });
+    if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
+    return net.catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (h) { return h || caches.match('./index.html'); }); }); }); }));
 });

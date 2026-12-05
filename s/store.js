@@ -101,8 +101,9 @@
       var left = Math.max(0, Date.parse(el.dataset.end) - Date.now()), d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60, s = Math.floor(left / 1e3) % 60;
       var p2 = function (n) { return String(n).padStart(2, '0'); };
       // خالد 2026-11-16: الثواني بتظهر في آخر يوم بس؛ قبلها يوم / ساعة / دقيقة
-      if (el.classList.contains('cd')) el.innerHTML = (d ? '<span class="num">' + d + '<em>يوم</em></span>' : '') + '<span class="num">' + p2(h) + '<em>ساعة</em></span><span class="num">' + p2(m) + '<em>دقيقة</em></span>' + (d ? '' : '<span class="num">' + p2(s) + '<em>ثانية</em></span>');
-      else el.innerHTML = (d ? d + ' يوم و ' : '') + '<bdi dir="ltr">' + p2(h) + ':' + p2(m) + (d ? '' : ':' + p2(s)) + '</bdi>';
+      var out = el.classList.contains('cd') ? (d ? '<span class="num">' + d + '<em>يوم</em></span>' : '') + '<span class="num">' + p2(h) + '<em>ساعة</em></span><span class="num">' + p2(m) + '<em>دقيقة</em></span>' + (d ? '' : '<span class="num">' + p2(s) + '<em>ثانية</em></span>')
+      : (d ? d + ' يوم و ' : '') + '<bdi dir="ltr">' + p2(h) + ':' + p2(m) + (d ? '' : ':' + p2(s)) + '</bdi>';
+      if (el.__h !== out) { el.__h = out; el.innerHTML = out; }   // بنكتب بس لما الوقت اللي باين يتغيّر (كانت بتتكتب كل ثانية حتى لو الدقيقة زي ما هي)
       if (!left && !el.dataset.done) { el.dataset.done = 1; setTimeout(refresh, 400); }
     });
   }
@@ -247,7 +248,11 @@
       FSR = document.createElement('button'); FSR.type = 'button'; FSR.className = 'fsr'; FSR.setAttribute('aria-label', 'بحث');
       FSR.innerHTML = '<span aria-hidden="true">🔍</span><em>دوّر على منتج</em>'; document.body.appendChild(FSR);
       FSR.onclick = function () { var q = document.getElementById('sq'); window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); if (q) setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } }, calm() ? 0 : 380); };
-      addEventListener('scroll', function () { if (!FSR.classList.contains('on')) return; var y = scrollY; if (Math.abs(y - FSR_Y) < 8) return; FSR.classList.toggle('mini', y > FSR_Y); FSR_Y = y; }, { passive: true });
+      // العدسة بتصغر وانت نازل وتكبر وانت طالع. خالد 2026-12-05: "الانميشن بيقطع": كانت بتتقلب مع أي رجوع 8px (الصباع وهو بيتشال، أو الصفحة وهي بترتد في آخرها)،
+      // فالحركة تبدأ وتتقطع في النص (نزول وطلوع عادي = 14 قلبة بدل 2). دلوقتي بتتقلب بس لما تمشي 24px عكس أبعد نقطة وصلتلها، وبنتجاهل الارتداد برّه حدود الصفحة.
+      addEventListener('scroll', function () { if (!FSR.classList.contains('on')) return; var mx = document.documentElement.scrollHeight - innerHeight, y = Math.max(0, Math.min(scrollY, mx)), mi = FSR.classList.contains('mini');
+        if (mi ? y > FSR_Y : y < FSR_Y) { FSR_Y = y; return; }   // لسه ماشي في نفس الاتجاه: أبعد نقطة اتحركت
+        if (Math.abs(y - FSR_Y) >= 24) { FSR.classList.toggle('mini', !mi); FSR_Y = y; } }, { passive: true });
     }
     FSR.classList.remove('on', 'mini');
     if (!sf || !window.IntersectionObserver || wide()) return;
@@ -444,6 +449,11 @@
     }, { passive: false });
   }
   /* خالد 2026-11-16: الصورة وهي بتتحمّل بيظهر عليها لمعة التحميل، وبعدين بتظهر بهدوء */
+  // الحركات اللي مش باينة بتقف (خالد 2026-12-05: "الموقع تقيل"؛ البانر العريض تحت كان بيلف وهو برّه الشاشة وواكل نص الفريمات على جهاز ضعيف).
+  // بانر/إعلان أو صورة بتحمّل برّه الشاشة (أو مستخبية ورا الكاروسيل) = حركتها واقفة؛ أول ما تقرب من الشاشة بتكمل من مكانها. الشكل مابيتغيّرش.
+  var PZ = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (x) { if (!x.target.isConnected) { PZ.unobserve(x.target); return; } x.target.classList.toggle('zz', !x.isIntersecting); }); }, { rootMargin: '150px' }) : null;
+  function pzScan() { if (!PZ) return; document.querySelectorAll('.pst, .ld').forEach(function (e) { if (!e.__pz) { e.__pz = 1; PZ.observe(e); } }); }
+  if (PZ && window.MutationObserver) { var pzT = 0; new MutationObserver(function () { if (!pzT) pzT = requestAnimationFrame(function () { pzT = 0; pzScan(); }); }).observe(document.body, { childList: true, subtree: true }); }
   function markLoading(root) {
     root.querySelectorAll('img').forEach(function (im) {
       if (im.complete && im.naturalWidth) return;
@@ -1239,17 +1249,38 @@
     }).join('') + '</div>';
     if (fixedQ) html += '<div class="banner warn">⚠ فيه حاجات خلصت أو الكمية المتاحة منها قلّت، فالسلة اتظبطت على المتاح.</div>';
     var d = C.del || {};
-    if (+d.freeOver) { var pc = Math.min(100, Math.round(sub / d.freeOver * 100)), got = sub >= +d.freeOver;   // شريط زي نون/طلبات: فاضلك كام وتاخد التوصيل ببلاش
-      html += '<div class="box freebar' + (got ? ' ok' : '') + '"><b>' + (got ? '🎉 التوصيل ببلاش على الطلب ده' : '🚚 فاضلك ' + money(d.freeOver - sub) + ' والتوصيل يبقى ببلاش') + '</b><span class="fb-bar"><u style="width:' + pc + '%"></u></span></div>'; }
+    html += freeBarHTML(sub);
     html += whenHTML();
     var inCart = {}; c.forEach(function (x) { inCart[x.id] = 1; });
     var ups = []; c.forEach(function (x) { similar(P[x.id]).forEach(function (y) { if (!inCart[y.id] && ups.indexOf(y) < 0 && avail(y) > 0) ups.push(y); }); });
     if (ups.length) html += '<div class="simw cart-up"><div class="sec"><b>ممكن يعجبك كمان</b></div>' + rowHTML(ups.slice(0, 10)) + '</div>';
-    if (waLink()) html += '<a class="btn bs cart-wa" target="_blank" rel="noopener" href="' + esc(waLink('السلام عليكم، عايز أسأل على الحاجات دي:\n' + c.map(function (x) { return '• ' + P[x.id].n + ' × ' + x.q + ' = ' + fm(lineTotal(x)) + ' ج'; }).join('\n') + '\nالمجموع: ' + fm(sub) + ' ج')) + '">' + WA_SVG.replace('<svg', '<svg style="width:18px;height:18px"') + ' اسأل المحل على السلة دي في واتساب</a>';
+    if (waLink()) html += '<a class="btn bs cart-wa" target="_blank" rel="noopener" href="' + esc(cartWa(c, sub)) + '">' + WA_SVG.replace('<svg', '<svg style="width:18px;height:18px"') + ' اسأل المحل على السلة دي في واتساب</a>';
     html += '</div><div class="side"><div class="box sum"><div><span>المجموع</span><span>' + money(sub).replace('<span class="num">', '<span class="num" data-odo="sub">') + '</span></div><div><span>التوصيل</span><span>بيتحسب في الخطوة الجاية</span></div></div>';
     html += '<div class="cta"><button class="btn b1" data-go="#/checkout">كمّل الطلب · <span class="num" data-odo="cta">' + fm(sub) + '</span></button></div></div>';
     shell(html, '#/cart', true);
-    app.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { var cc = cart(), x = cc.filter(function (y) { return y.k === b.dataset.k; })[0]; if (!x) return; var nq = x.q + +b.dataset.d; if (nq > 0 && nq + cc.filter(function (y) { return y.id === x.id && y !== x; }).reduce(function (a, y) { return a + y.q; }, 0) > avail(P[x.id])) return toast(limMsg(P[x.id]), 'bad'); if (nq <= 0) cc.splice(cc.indexOf(x), 1); else x.q = nq; setCart(cc); cartPage(); }; });
+    app.querySelectorAll('[data-d]').forEach(function (b) { b.onclick = function () { var cc = cart(), x = cc.filter(function (y) { return y.k === b.dataset.k; })[0]; if (!x) return; var nq = x.q + +b.dataset.d; if (nq > 0 && nq + cc.filter(function (y) { return y.id === x.id && y !== x; }).reduce(function (a, y) { return a + y.q; }, 0) > avail(P[x.id])) return toast(limMsg(P[x.id]), 'bad'); if (nq <= 0) cc.splice(cc.indexOf(x), 1); else x.q = nq; setCart(cc); cartSoft(x.k, nq); }; });
+  }
+  function freeBarHTML(sub) {
+    var d = C.del || {}; if (!+d.freeOver) return '';
+    var pc = Math.min(100, Math.round(sub / d.freeOver * 100)), got = sub >= +d.freeOver;   // شريط زي نون/طلبات: فاضلك كام وتاخد التوصيل ببلاش
+    return '<div class="box freebar' + (got ? ' ok' : '') + '"><b>' + (got ? '🎉 التوصيل ببلاش على الطلب ده' : '🚚 فاضلك ' + money(d.freeOver - sub) + ' والتوصيل يبقى ببلاش') + '</b><span class="fb-bar"><u style="width:' + pc + '%"></u></span></div>';
+  }
+  function cartWa(c, sub) { return waLink('السلام عليكم، عايز أسأل على الحاجات دي:\n' + c.map(function (x) { return '• ' + P[x.id].n + ' × ' + x.q + ' = ' + fm(lineTotal(x)) + ' ج'; }).join('\n') + '\nالمجموع: ' + fm(sub) + ' ج'); }
+  // + / − في السلة (خالد 2026-12-05: "الصفحة كلها بتعمل ريفريش وحاجات بتتغير مقاسها للحظة"): بنغيّر الأرقام مكانها بس
+  // (الكمية، سعر السطر، المجموع، عدد القطع، شريط التوصيل ببلاش، رسالة واتساب)، والمنتج اللي اتشال بيتشال لوحده. السلة فاضية = الصفحة من الأول.
+  function cartSoft(k, nq) {
+    var c = cart(), ci = null; app.querySelectorAll('.ci [data-k]').forEach(function (b) { if (b.dataset.k === k) ci = b.closest('.ci'); });
+    if (!c.length || !ci) return cartPage();
+    if (nq <= 0) ci.remove();
+    else { var x = c.filter(function (y) { return y.k === k; })[0]; if (!x) return cartPage();
+      ci.querySelector('.t strong').innerHTML = money(lineTotal(x)); ci.querySelector('[data-d="-1"]').textContent = x.q === 1 ? '🗑' : '−';
+      var qn = ci.querySelector('[data-odo]'); if (qn) qn.textContent = x.q; }
+    var sub = c.reduce(function (a, y) { return a + lineTotal(y); }, 0), set = function (o, v) { var e = app.querySelector('[data-odo="' + o + '"]'); if (e) e.textContent = v; };
+    set('cnt', cartCount()); set('sub', fm(sub)); set('cta', fm(sub));
+    var fb = app.querySelector('.freebar'), nf = freeBarHTML(sub);
+    if (fb && nf) { var t = document.createElement('div'); t.innerHTML = nf; var nb = t.firstChild; fb.className = nb.className; fb.querySelector('b').innerHTML = nb.querySelector('b').innerHTML; fb.querySelector('.fb-bar u').style.width = nb.querySelector('.fb-bar u').style.width; }
+    var wa = app.querySelector('.cart-wa'); if (wa) wa.href = cartWa(c, sub);
+    odoScan(); badge();
   }
 
   /* ---------- إتمام الطلب (منتجات / فاتورة / صيانة / مش لاقي / بدّل) ---------- */
@@ -2100,7 +2131,31 @@
   function saveY() { try { var st = history.state && typeof history.state === 'object' ? history.state : {}; if (st.y === window.scrollY) return; history.replaceState(Object.assign({}, st, { y: window.scrollY }), ''); } catch (e) {} }
   var saveT; window.addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
   // الشريط على الكمبيوتر: فوق خالص بعرض الشاشة، بعد 60px كبسولة في النص (بيرجع تحت 30 علشان مايترعشش عند الحد)
-  var dbSm = false; function dbTick() { var y = window.scrollY || 0, on = dbSm ? y > 30 : y > 60; if (on !== dbSm) { dbSm = on; document.documentElement.classList.toggle('db-sm', on); } }
+  var dbSm = false; function dbTick() { var y = window.scrollY || 0, on = dbSm ? y > 30 : y > 60; if (on !== dbSm) { dbSm = on; dbFlip(on); } }
+  /* الحركة نفسها (خالد 2026-12-05: "الهيدر الجديد لما بيتحرك بحس بتقطيع"): كانت transition على left/right، يعني الشريط كله بيترتّب ويترسم من الأول كل فريم.
+     دلوقتي الشريط بياخد مكانه الجديد مرة واحدة، وبنرجّعه بالـ transform لمكانه القديم ونسيبه يتحرك لحد الجديد (FLIP)؛ الـ transform بيتعمل على كارت الشاشة.
+     أول الحركة وآخرها = نفس الشكل بالظبط. الخلفية ومربع البحث بيتمطّوا بالعرض، فبنعوّض الحواف (border-radius) والكلام اللي جوه البحث علشان مايتمطش.
+     اتقاس على كتالوج خالد ×4: 60 فريم و9 متأخرين ← 88 و1. من غير حركة لو "حركات المتجر" مقفولة أو reduced-motion أو الشاشة مش كمبيوتر. */
+  function dbFlip(on) {
+    var H = document.documentElement, d = document.querySelector('.dbar');
+    if (!d || !d.animate || !H.classList.contains('pc-an') || !H.classList.contains('pc-bar') || noMotion() || !wide() || !d.offsetWidth) { H.classList.toggle('db-sm', on); return; }
+    (d.__fl || []).forEach(function (a) { a.finish(); });
+    var kids = [].slice.call(d.children), r0 = d.getBoundingClientRect(), k0 = kids.map(function (k) { return k.getBoundingClientRect(); });
+    var rad = function (e, ps) { return parseFloat(getComputedStyle(e, ps).borderTopLeftRadius) || 0; }, b0 = rad(d, '::before'), sr = d.querySelector('.db-sr'), s0 = sr ? rad(sr) : 0;
+    H.classList.toggle('db-sm', on);
+    var r1 = d.getBoundingClientRect(), k1 = kids.map(function (k) { return k.getBoundingClientRect(); }), b1 = rad(d, '::before');
+    var O = { duration: 450, easing: 'cubic-bezier(.2, .8, .2, 1)' }, cx = function (r) { return r.left + r.width / 2; }, dx = cx(r0) - cx(r1), sx = r0.width / r1.width, A = [];
+    A.push(d.animate([{ transform: 'translate(' + dx + 'px, ' + (r0.top - r1.top) + 'px)' }, { transform: 'none' }], O));
+    // الخلفية: بنمطّها لعرضها القديم، والحواف بالعرض مقسومة على نفس النسبة علشان تفضل مدورة صح
+    A.push(d.animate([{ transform: 'scaleX(' + sx + ')', borderRadius: (b0 / sx) + 'px / ' + b0 + 'px' }, { transform: 'none', borderRadius: b1 + 'px' }], Object.assign({ pseudoElement: '::before' }, O)));
+    kids.forEach(function (k, i) { var a = k0[i], b = k1[i]; if (!b.width) return; var x = cx(a) - cx(b) - dx, s = a.width / b.width, st = Math.abs(s - 1) > .005;
+      A.push(k.animate([{ transform: 'translateX(' + x + 'px)' + (st ? ' scaleX(' + s + ')' : '') }, { transform: 'none' }].map(function (f, j) { if (st && k === sr) f.borderRadius = j ? s0 + 'px' : (s0 / s) + 'px / ' + s0 + 'px'; return f; }), O));
+      // الكلام والأيقونات جوه مايتمطّوش: كل واحد بيرجع لعرضه وهو لازق في الحرف الأقرب له (الكبير زي خانة الكتابة لازق في أول السطر = يمين)، علشان مايركبوش على بعض في نص الحركة
+      if (st) [].slice.call(k.children).forEach(function (c) { var cr = c.getBoundingClientRect(); if (!cr.width) return; var big = cr.width > b.width * .4, rt = big ? getComputedStyle(c).direction !== 'ltr' : (b.right - cr.right) < (cr.left - b.left), og = rt ? 'right center' : 'left center';
+        A.push(c.animate([{ transform: 'scaleX(' + (1 / s) + ')', transformOrigin: og }, { transform: 'none', transformOrigin: og }], O)); });
+    });
+    d.__fl = A;
+  }
   window.addEventListener('scroll', dbTick, { passive: true }); addEventListener('hashchange', function () { setTimeout(dbTick, 60); }); dbTick();
   /* الرجوع للمكان: الصفحة بتترسم كلها مرة واحدة، بس الصور ممكن تكبّر الطول بعدها؛ بنعيد المحاولة كام مرة لحد ما الطول يكفي أو المستخدم يحرّك */
   function restoreY(y) {
