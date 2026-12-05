@@ -716,7 +716,7 @@ html.lbx-on, html.lbx-on body { overflow: hidden; }
 
 @media (min-width: 1100px) {
   /* الصفحة أعرض (كانت 1240 ومحسوسة مقصوصة على الشاشات الكبيرة) */
-  html.pc-bar #app, html.pc-bar #app.has-nav { max-width: 1440px; padding: 104px 28px 0; }
+  html.pc-bar #app, html.pc-bar #app.has-nav { max-width: 1760px; padding: 104px 28px 0; }
   /* ===== الشريط زي الكاشير ===== */
   html.pc-bar .nav, html.pc-bar .nav.dk { display: none !important; }
   html.pc-bar .hd { display: none !important; }
@@ -794,6 +794,24 @@ html.lbx-on, html.lbx-on body { overflow: hidden; }
   html.pc-bar .grid { grid-template-columns: repeat(var(--dcols, 5), minmax(0, 1fr)); }
 }
 @media (min-width: 1100px) and (prefers-reduced-motion: reduce) { html.pc-an .dbar, html.pc-an .dbar::after { animation: none; } }
+/* الشريط زي فيديو خالد (2026-12-05): فوق خالص = شريط بعرض الشاشة من غير خلفية، ولما تنزل يتلم من الجنبين ويبقى كبسولة في النص (نفس الطول)، ويرجع لما تطلع فوق.
+   الحركة: left/right/top/border-radius + شفافية الخلفية (::before) بس؛ مفيش blur ولا تغيير خط/حشو/ظل (كانوا بيقطّعوا على ×4). html.db-sm من dbTick في store.js. */
+@media (min-width: 1100px) {
+  html.pc-bar .dbar { inset-inline: auto; left: max(28px, calc(50% - 692px)); right: max(28px, calc(50% - 692px)); background: none !important; box-shadow: none; }
+  html.pc-bar .dbar::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -2; pointer-events: none;
+    background: radial-gradient(130% 120% at 100% 0%, #1f5fae, transparent 60%), linear-gradient(160deg, #0a1a44, #10275e); box-shadow: 0 16px 40px #050a2a55, inset 0 1px 0 #ffffff1f; }
+  html[data-th].pc-bar .dbar::before { background: var(--th-hd, linear-gradient(160deg, #0a1a44, #10275e)); }
+  html.pc-an.pc-bar .dbar { transition: left .45s cubic-bezier(.2, .8, .2, 1), right .45s cubic-bezier(.2, .8, .2, 1), top .45s cubic-bezier(.2, .8, .2, 1), border-radius .45s, color .3s; } html.pc-an.pc-bar .dbar::before { transition: opacity .35s ease; }
+  /* فوق خالص */
+  html.pc-bar:not(.db-sm) .dbar { top: 0; left: 0; right: 0; border-radius: 0; color: var(--ink); padding-inline: 28px; }
+  html.pc-bar:not(.db-sm) .dbar::before, html.pc-bar:not(.db-sm) .dbar::after { opacity: 0; }
+  html.pc-bar:not(.db-sm) .dbar .db-lg .logo, html.pc-bar:not(.db-sm) .dbar .brc { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  html.pc-bar:not(.db-sm) .dbar .db-nm small { color: var(--mut); }
+  html.pc-bar:not(.db-sm) .dbar .db-l:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  html.pc-bar:not(.db-sm) .dbar .db-l.on { background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+  html.pc-bar:not(.db-sm) .dbar .db-sr, html.pc-bar:not(.db-sm) .dbar .db-ic { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+  html.pc-bar:not(.db-sm) .dbar .db-ic:hover, html.pc-bar:not(.db-sm) .dbar .db-ic.on { background: var(--soft); }
+}
 /* الكمبيوتر بالشكل الجديد: البانر والإعلانات و"ليه تشتري مننا" قبل الأقسام (لو المحل مارتّبش بنفسه من "الترتيب لكل جهاز") */
 @media (min-width: 1100px) { html.pc-bar #app > .page > [data-s="deal"], html.pc-bar #app > .page > [data-s="why"] { order: var(--do-deal, 15); } }
 @media (min-width: 1100px) { html.pc-bar body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: 96px; z-index: 59; pointer-events: none; background: linear-gradient(var(--bg) 55%, transparent); } }   /* الحاجات اللي بتعدّي تحت الشريط ماتبانش في الفراغ اللي فوقه */

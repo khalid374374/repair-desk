@@ -2099,6 +2099,9 @@
   /* مكان كل صفحة: بيتحفظ في history.state بعد ما السكرول يقف (Safari بيسمح بـ 100 replaceState كل 30 ثانية، فمش مع كل حركة) */
   function saveY() { try { var st = history.state && typeof history.state === 'object' ? history.state : {}; if (st.y === window.scrollY) return; history.replaceState(Object.assign({}, st, { y: window.scrollY }), ''); } catch (e) {} }
   var saveT; window.addEventListener('scroll', function () { clearTimeout(saveT); saveT = setTimeout(saveY, 250); }, { passive: true });
+  // الشريط على الكمبيوتر: فوق خالص بعرض الشاشة، بعد 60px كبسولة في النص (بيرجع تحت 30 علشان مايترعشش عند الحد)
+  var dbSm = false; function dbTick() { var y = window.scrollY || 0, on = dbSm ? y > 30 : y > 60; if (on !== dbSm) { dbSm = on; document.documentElement.classList.toggle('db-sm', on); } }
+  window.addEventListener('scroll', dbTick, { passive: true }); addEventListener('hashchange', function () { setTimeout(dbTick, 60); }); dbTick();
   /* الرجوع للمكان: الصفحة بتترسم كلها مرة واحدة، بس الصور ممكن تكبّر الطول بعدها؛ بنعيد المحاولة كام مرة لحد ما الطول يكفي أو المستخدم يحرّك */
   function restoreY(y) {
     var tries = 0, moved = false, stop = function () { moved = true; };
