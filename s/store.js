@@ -250,13 +250,13 @@
       FSR.onclick = function () { var q = document.getElementById('sq'); window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); if (q) setTimeout(function () { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } }, calm() ? 0 : 380); };
       // العدسة بتصغر وانت نازل وتكبر وانت طالع. خالد 2026-12-05: "الانميشن بيقطع": كانت بتتقلب مع أي رجوع 8px (الصباع وهو بيتشال، أو الصفحة وهي بترتد في آخرها)،
       // فالحركة تبدأ وتتقطع في النص (نزول وطلوع عادي = 14 قلبة بدل 2). دلوقتي بتتقلب بس لما تمشي 24px عكس أبعد نقطة وصلتلها، وبنتجاهل الارتداد برّه حدود الصفحة.
-      addEventListener('scroll', function () { if (!FSR.classList.contains('on')) return; var mx = document.documentElement.scrollHeight - innerHeight, y = Math.max(0, Math.min(scrollY, mx)), mi = FSR.classList.contains('mini');
+      addEventListener('scroll', function () { if (!FSR.classList.contains('on')) return; var mx = document.documentElement.scrollHeight - innerHeight, y = Math.max(0, Math.min(scrollY, mx)), mi = FSR.classList.contains('fsm');
         if (mi ? y > FSR_Y : y < FSR_Y) { FSR_Y = y; return; }   // لسه ماشي في نفس الاتجاه: أبعد نقطة اتحركت
-        if (Math.abs(y - FSR_Y) >= 24) { FSR.classList.toggle('mini', !mi); FSR_Y = y; } }, { passive: true });
+        if (Math.abs(y - FSR_Y) >= 24) { FSR.classList.toggle('fsm', !mi); FSR_Y = y; } }, { passive: true });
     }
-    FSR.classList.remove('on', 'mini');
+    FSR.classList.remove('on', 'fsm');
     if (!sf || !window.IntersectionObserver || wide()) return;
-    FSR_IO = new IntersectionObserver(function (es) { var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0; FSR.classList.toggle('on', out); if (!out) FSR.classList.remove('mini'); FSR_Y = scrollY; });
+    FSR_IO = new IntersectionObserver(function (es) { var out = !es[0].isIntersecting && es[0].boundingClientRect.top < 0; FSR.classList.toggle('on', out); if (!out) FSR.classList.remove('fsm'); FSR_Y = scrollY; });
     FSR_IO.observe(sf);
   }
   var TRK_SEEN = {};   // 6) آخر خطوة اتشافت لكل طلب (الخطوات الجديدة بس بتتعلّم بحركة)
