@@ -2310,7 +2310,16 @@
     slug = (qs.get('s') || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
     // اللينك اللي بالمسار …/s/<slug>/ (404.html على GitHub Pages، tools/store-404.js). ?s= (الفروع) بيكسب
     if (!slug && PATH_SLUG) slug = PATH_SLUG;
-    if (P404 && !PATH_SLUG) { location.replace(new URL('../', document.baseURI).href); return; }   // صفحة مش موجودة في الموقع (مش متجر): للصفحة الرئيسية
+    if (P404 && !PATH_SLUG) { location.replace(new URL('../', document.baseURI).href); return; }
+    /* (خالد 2026-12-06: "بيفتح المتجرين ع نفس الأيقونة وباسم مختلف، عايز أيقونة لكل متجر باسمها من غير ما يخشوا ع بعض")
+       اللينك القديم ?s= كل المحلات فيه على نطاق واحد (/s/)، فالمتجرين المتثبّتين كانوا بيدخلوا على بعض. لينك المسار /s/<slug>/ ليه نطاق لوحده (manifest-p.json):
+       اللي يفتح ?s= في المتصفح بيتنقل له (والـ f والـ hash زي ما هم)، فأي تثبيت جديد = تطبيق لوحده. ماعدا: تطبيق متثبّت قبل كده (standalone، لو اتنقل هيطلع برّه نطاقه)،
+       معاينة الكاشير (pv / iframe / Electron)، ودومين المحل الخاص */
+    if (slug && !P404 && /github\.io$/.test(host) && !qs.get('pv') && window.top === window && !/Electron\//.test(navigator.userAgent)
+      && !((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone)) {
+      var rq = new URLSearchParams(location.search); rq.delete('s'); rq = rq.toString();
+      location.replace(new URL(slug + '/', document.baseURI).href + (rq ? '?' + rq : '') + location.hash); return;
+    }   // صفحة مش موجودة في الموقع (مش متجر): للصفحة الرئيسية
     var pre = slug ? Promise.resolve() : !/github\.io$|^localhost$|^127\.|^$/.test(host)
       ? fetch(ST + '_d/' + encodeURIComponent(host.toLowerCase()) + '.json').then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { slug = (j && j.s) || ''; }).catch(function () {})
       : Promise.resolve();
