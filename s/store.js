@@ -328,6 +328,7 @@
   function pcZoom() {
     var st = app.querySelector('.deal-stage'); if (!st) return;
     var cs = getComputedStyle(st), ph = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0), hero = st.closest('.pc-hero'), sd = hero && hero.querySelector('.pc-sd');
+    var a0 = hero ? parseFloat(hero.style.gridTemplateColumns.split(' ').pop()) || 0 : 0;   // العرض اللي قبل كده (شوف تحت)
     if (hero) { hero.style.gridTemplateColumns = ''; if (sd) { sd.style.gridTemplateRows = ''; sd.style.alignContent = ''; } }
     if (!wide()) { st.style.setProperty('--pcz', '1'); return; }
     if (hero && sd && window.RdPoster && RdPoster.DESK) {
@@ -338,7 +339,11 @@
       // الإعلان من جوه (من غير الحشو والإطار) بالظبط 360 × 180: 2·R·(a − hp) + 2·vp + rg = extra + pv + H·(Wc − a − g − ph)/D
       var mx = (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);   // إطار البانر بهامش سالب (−14 من كل ناحية) فهو أعرض من عموده
       var a = n >= 2 ? (extra + pv - rg - 2 * vp + 2 * R * hp + H * (Wc - g - mx - ph) / D) / (2 * R + H / D) : 400;
-      a = Math.round(Math.max(260, Math.min(560, a))); hero.style.gridTemplateColumns = 'minmax(0, 1fr) ' + a + 'px';
+      a = Math.round(Math.max(260, Math.min(560, a)));
+      /* (2026-12-06، خالد: "الرجوع للرئيسية تقيل والحركات بتقطّع") العرض كان بيتنطّط 400 ↔ 401 كل فريم لحوالي 5 ثواني بعد كل رجوع للرئيسية
+         (التقريب: العرض بيغيّر الـ zoom والـ zoom بيغيّر الطول اللي العرض بيتحسب منه)، وكل مرة ResizeObserver بيعيد الحساب ويظبّط الإعلانين = ~45 مرة في الثانية.
+         فرق بكسل واحد مش باين: بنسيب العرض القديم فالدايرة بتقف */
+      if (a0 && Math.abs(a - a0) <= 1) a = a0; hero.style.gridTemplateColumns = 'minmax(0, 1fr) ' + a + 'px';
       if (n < 2) { sd.style.gridTemplateRows = Math.round((a - hp) * R + vp) + 'px'; sd.style.alignContent = 'center'; }   // إعلان واحد: بنسبته وفي النص
     }
     var w = st.clientWidth - ph; st.style.setProperty('--pcz', String(Math.min(2, Math.max(0.4, w / 1112))));
