@@ -94,10 +94,12 @@
     } finally { checking = false; }
   }
   // بعد زرار: بنسأل كل 3 ثواني لحد ما الكاشير يرد (أو دقيقة)، وبعدها مع الإشارة العادية
-  function fast() { clearTimeout(fastT); fastN = 0; const tick = () => { if (!pend().length || ++fastN > 20) return; checkOps(); fastT = setTimeout(tick, 3000); }; fastT = setTimeout(tick, 1500); }
+  function fast() { clearTimeout(fastT); fastN = 0; const tick = () => { if (!pend().length || ++fastN > 26) return; checkOps(); fastT = setTimeout(tick, fastN < 8 ? 1200 : 3000); }; fastT = setTimeout(tick, 700); }   // أول 10 ثواني كل 1.2 ثانية (الكاشير غالبًا بيرد في ثانيتين)
   /* ---------- شاشة الربط ---------- */
   let stream = null, scanning = false;
-  function showPair(msg) { $('#pair').hidden = false; $('#pair-err').textContent = msg || ''; $('#pair-code').value = ''; }
+  function showPair(msg) { $('#pair').hidden = false; $('#pair-err').textContent = msg || ''; $('#pair-code').value = ''; const bk = $('#pair-back'); if (bk) bk.hidden = !store.get('rdc_token'); }
+  // اربط بكود تاني (خالد 2026-12-07: الموظف اتربط كموظف ومحتاج يتربط كمندوب): شاشة الربط فوق الحالي، والربط القديم بيفضل لحد ما الجديد ينجح. "رجوع" بيقفلها
+  function relink() { store.set('rdc_token_prev', store.get('rdc_token') ? '1' : ''); showPair(''); }
   async function pair(code) {
     code = String(code || '').toUpperCase().replace(/^RDC1:/, '').replace(/[^A-Z0-9]/g, '');
     if (code.length < 6) { $('#pair-err').textContent = 'الكود ناقص'; return; }
@@ -108,7 +110,9 @@
       if (r.kind !== 'courier' && r.kind !== 'emp') { $('#pair-err').textContent = 'ده كود موبايل صاحب المحل أو المراقب. اطلب كود الموظف من الكاشير.'; return; }
       store.set('rdc_kind', r.kind);
       store.set('rdc_token', r.token); store.set('rdc_chan', r.chan || ''); store.set('rdc_name', r.name || '');
-      $('#pair').hidden = true; Courier.skeleton(r.name); rt.connect(); refresh();
+      const was = !!store.get('rdc_token_prev'); store.set('rdc_token_prev', '');
+      $('#pair').hidden = true; rt.close(); Courier.skeleton(r.name); rt.connect(); refresh();
+      if (was && Courier.toast) Courier.toast('✓ اتربطت. خلّي صاحب المحل يفصل الربط القديم من الكاشير لو لسه ظاهر.');
     } finally { $('#pair-go').disabled = false; }
   }
   async function startScan() {
@@ -191,6 +195,7 @@
   function boot() {
     $('#pair-scan').onclick = startScan;
     $('#pair-go').onclick = () => pair($('#pair-code').value);
+    { const bk = $('#pair-back'); if (bk) bk.onclick = () => { stopScan(); store.set('rdc_token_prev', ''); if (store.get('rdc_token')) $('#pair').hidden = true; }; }
     $('#pair-code').onkeydown = e => { if (e.key === 'Enter') pair($('#pair-code').value); };
     if (/demo/.test(location.hash + location.search)) return;   // نسخة الشكل (demo.js)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && store.get('rdc_token')) { refresh(); if (!rt.live()) rt.connect(); checkUpdate(); } });   // refresh بيبعت المكان بعد ما يحمّل
@@ -200,6 +205,6 @@
     if (!store.get('rdc_token')) { showPair(); return; }
     Courier.skeleton(store.get('rdc_name')); rt.connect(); refresh(); if (pend().length) fast();
   }
-  window.CourierLink = { act, att, refresh, sendLoc, locState, enableLoc, forget: () => forget(''), pending: pend, _pair: pair };
+  window.CourierLink = { relink, act, att, refresh, sendLoc, locState, enableLoc, forget: () => forget(''), pending: pend, _pair: pair };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -172,3 +172,13 @@ html.light { background: #eef3fb; }
 .swp.nudge .swp-k { animation: swpNudge .6s var(--ease); }
 @keyframes swpNudge { 0%, 100% { translate: 0 0; } 30% { translate: -16px 0; } 55% { translate: 0 0; } 75% { translate: -6px 0; } }
 @media (prefers-reduced-motion: reduce) { .swp-k, .swp-f { transition: none !important; } .swp.nudge .swp-k { animation: none; } }
+/* حركة 2 (زي الكاشير، خالد 2026-12-07): زرار الحضور بيتقفل لدايرة بتلف لحد ما الكاشير يرد، ولو نجح ✓ */
+button.mo-bz, .att-shift button.mo-bz, .att-done .two button.mo-bz { position: relative; flex: none; display: block; width: 52px; height: 52px; margin-inline: auto; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; background: var(--ac2) !important; border: 0 !important; box-shadow: 0 6px 18px #2563eb55; animation: moShrink .3s cubic-bezier(.6, 0, .3, 1); }
+.att-shift button.mo-bz { background: #ffffff2e !important; box-shadow: none; }
+@keyframes moShrink { from { width: 100%; border-radius: 16px; } }
+button.mo-bz::after { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #ffffff55; border-top-color: #fff; animation: sp .7s linear infinite; }
+button.mo-bz.mo-ok { background: var(--gr) !important; transition: background-color .2s; }
+button.mo-bz.mo-ok::after { content: "✓"; border: 0; width: auto; height: auto; display: grid; place-items: center; color: #fff; font-size: 22px; font-weight: 900; animation: moOk .35s var(--spring); }
+@keyframes moOk { from { transform: scale(.3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { button.mo-bz, button.mo-bz::after { animation: none; } }
+.att-shift .att-q { background: #ffffff26; color: #fff; margin-top: 0; } .att-done .two .att-q { justify-content: flex-start; text-align: start; font-size: 13px; line-height: 1.5; }

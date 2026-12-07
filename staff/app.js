@@ -10,19 +10,25 @@
   const ago = t => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} د` : m < 1440 ? `من ${Math.round(m / 60)} س` : `من ${Math.round(m / 1440)} يوم`; };
   const Q = location.hash + location.search, DEMO = /demo/.test(Q);
   let D = null, tab = 'mine', live = true, liveMsg = '', view = 'orders';   // view: orders (طلبات المندوب) / att (الحضور). الموظف (kind emp) حضور بس
-  const pend = {};   // اللي اتبعت للكاشير ولسه مارّدش: { <id أو hand>: act }
+  const pend = {}, pendAt = {}, got = new Set();   // اللي اتبعت للكاشير ولسه مارّدش: { <id أو hand>: act }
+  // الكاشير ماردّش في 20 ثانية (غالبًا مقفول): بدل الدايرة اللي بتلف على طول "اتبعت الساعة X، هيتنفّذ أول ما الكاشير يفتح".
+  // من الطلبات المحفوظة في link.js، فبتفضل بعد ما التطبيق يتقفل ويتفتح (ومايتبعتش مرتين)
+  const t12 = ts => { const d = new Date(ts), h = d.getHours(); return (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'ص' : 'م'); };
+  const queued = k => (window.CourierLink && CourierLink.pending ? CourierLink.pending() : []).find(p => !p.kind && !got.has(p.id) && (k === 'hand' ? p.act === 'hand' : p.oid === k));
+  const pstate = k => { if (pend[k] && Date.now() - (pendAt[k] || 0) < (window.__fast ? 1000 : 20000)) return { spin: 1 }; const q = queued(k); return q || pend[k] ? { at: (q && q.at) || pendAt[k] || Date.now() } : null; };
+  const qTxt = at => `⏳ اتبعت ${t12(at)}. الكاشير مش فاتح، وهيتنفّذ أول ما يفتح`;
 
   const mine = () => (D.orders || []).slice().sort((a, b) => (a.st === 'out' ? 0 : 1) - (b.st === 'out' ? 0 : 1) || (a.km || 99) - (b.km || 99));
   const done = () => D.done || [];
   const owes = () => done().filter(o => o.owe);
-  const handWait = () => !!pend.hand || (owes().length && owes().every(o => o.hand));
+  const handWait = () => !!pstate('hand') || (owes().length && owes().every(o => o.hand));
 
   function header() {
     $('#h-name').textContent = 'أهلاً ' + (D.name || '');
     $('#h-sub').textContent = (D.shop || '') + (D.at ? ' · آخر تحديث ' + ago(D.at) : '');
     $('#h-av').textContent = String(D.name || '?').charAt(0);
-    const g = $('#h-set'); if (g) g.hidden = isEmp();   // ⚙ للمندوب (الموظف مابيبعتش مكانه)
-    const l = $('#h-live'); l.textContent = live ? '● متوصّل' : '● ' + (liveMsg || 'مش متوصّل'); l.classList.toggle('off', !live);
+    const g = $('#h-set'); if (g) g.hidden = false;   // ⚙ للكل: المندوب (مكانه + الربط)، والموظف (الربط بس، 2026-12-07)
+    const l = $('#h-live'); l.textContent = live ? '● النت شغال' : '● ' + (liveMsg || 'مفيش نت'); l.title = 'ده النت بتاع موبايلك. آخر مرة الكاشير بعت فيها مكتوبة تحت اسمك'; l.classList.toggle('off', !live);
   }
   const isEmp = () => !!(D && D.kind === 'emp');
   // تبويبين للمندوب (حضوري / طلباتي)، والموظف من غير تبويبات (الحضور بس)
@@ -50,7 +56,7 @@
     const money = o.kind === 'repair' ? '<div class="money zero"><span>من غير فلوس دلوقتي</span><span>الحساب في المحل</span></div>'
       : o.paid || o.pay !== 'cash' ? `<div class="money paid"><span>✓ ${o.paid ? 'مدفوع' : 'هيدفع'} ${o.pay === 'insta' ? 'انستا' : o.pay === 'card' ? 'فيزا' : ''}</span><span>${o.paid ? 'ماتاخدش فلوس' : 'اتأكد من المحل'}</span></div>`
       : `<div class="money cash1"><span>💵 حصّل من العميل</span><b class="num">${fmt(o.total)}</b></div>`;
-    const go = pend[o.id] ? `<div class="wait" style="flex:1;margin:0"><span class="spin"></span> اتبعت للمحل…</div>`
+    const ps = pstate(o.id), go = ps ? `<div class="wait" style="flex:1;margin:0">${ps.spin ? '<span class="spin"></span> اتبعت للمحل…' : qTxt(ps.at)}</div>`
       : o.st === 'ready' ? `<button class="go pick" data-act="out" data-id="${esc(o.id)}">📦 ${o.kind === 'repair' ? 'رايح أجيبه' : 'استلمت الطلب'}</button>`
       : `<button class="go ok" data-act="done" data-id="${esc(o.id)}">✓ اتسلّم</button>`;
     const map = o.cust.lat != null && o.cust.lng != null;
@@ -129,19 +135,20 @@
   const LOC_TXT = s => s.off ? ['مقفول منك', 'شغّله'] : s.ok ? ['شغال: العميل بيشوفك وانت جاي', 'وقّفه'] : s.fine && !s.locOn ? ['الموقع (GPS) مقفول في الموبايل', 'فعّله'] : ['مش مسموح للتطبيق بالموقع', 'فعّله'];
   async function locSheet() {
     const L = window.CourierLink; const s = L && L.locState ? await L.locState() : { ok: false }, [st, b] = LOC_TXT(s);
-    sheet(`<h3>⚙ الإعدادات</h3><div class="setrow"><span><b>📍 مكاني للعميل</b><small class="${s.ok ? 'on' : ''}">${st}</small></span><button class="btn sm${s.ok ? ' ghost' : ' ok'}" data-loc="${s.ok ? 'off' : 'on'}">${b}</button></div>
-      <div class="lbl">مكانك بيتبعت بس وانت معاك طلب في السكة والتطبيق مفتوح قدامك (مش في الخلفية).</div><button class="btn ghost" data-x="1">رجوع</button>`);
+    const loc = isEmp() ? '' : `<div class="setrow"><span><b>📍 مكاني للعميل</b><small class="${s.ok ? 'on' : ''}">${st}</small></span><button class="btn sm${s.ok ? ' ghost' : ' ok'}" data-loc="${s.ok ? 'off' : 'on'}">${b}</button></div>
+      <div class="lbl">مكانك بيتبعت بس وانت معاك طلب في السكة والتطبيق مفتوح قدامك (مش في الخلفية).</div>`;
+    sheet(`<h3>⚙ الإعدادات</h3>${loc}<div class="setrow"><span><b>🔗 اربط بكود تاني</b><small>لو صاحب المحل عايز يربطك كمندوب أو موظف. ربطك الحالي بيفضل لحد ما الجديد ينجح.</small></span><button class="btn sm ghost" data-relink="1">امسح كود</button></div><button class="btn ghost" data-x="1">رجوع</button>`);
   }
   const toast = (t, bad) => { const e = document.createElement('div'); e.className = 'toast' + (bad ? ' bad' : ''); e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 2600); };
   const MSG = { out: '✓ المحل عرف إنك خدت الطلب', done: '✓ اتسجل إنه اتسلّم', hand: '✓ الكاشير عرف إنك سلّمت الفلوس', prob: '⚠ اتبعت للمحل' };
   async function send(a, id, why) {
-    const k = a === 'hand' ? 'hand' : id; pend[k] = a; paint();
+    const k = a === 'hand' ? 'hand' : id; pend[k] = a; pendAt[k] = Date.now(); paint(); setTimeout(paint, window.__fast ? 1200 : 20100);
     if (DEMO) { setTimeout(() => demoApply(a, id, why), window.__fast ? 50 : 1200); return; }
     const r = await window.CourierLink.act(a, id, why);
     if (r.error) { delete pend[k]; paint(); toast('⚠ ' + r.error, true); }
   }
   // رد الكاشير (link.js): اتنفّذ = رسالة، اترفض = السبب
-  function onDone(p, err) { delete pend[p.act === 'hand' ? 'hand' : p.oid]; if (err) toast('⚠ ' + err, true); else toast(MSG[p.act] || '✓'); paint(); }
+  function onDone(p, err) { if (p.id) got.add(p.id); delete pend[p.act === 'hand' ? 'hand' : p.oid]; if (err) toast('⚠ ' + err, true); else toast(MSG[p.act] || '✓'); paint(); }
   function demoApply(a, id, why) {
     const o = byId(id);
     if (a === 'out' && o) o.st = 'out';
@@ -168,6 +175,7 @@
     if (t.dataset.handyes) { close(); return send('hand', ''); }
     if (t.dataset.x) return close();
     if (t.id === 'h-set') return locSheet();
+    if (t.dataset.relink) { close(); return window.CourierLink && CourierLink.relink(); }
     if (t.dataset.locyes) { close(); return window.CourierLink && CourierLink.enableLoc(true).then(s => toast(s && s.ok ? '✓ العميل هيشوفك وانت جاي' : 'تقدر تفعّله بعدين من ⚙ فوق', !(s && s.ok))); }
     if (t.dataset.loc === 'off') { try { localStorage.setItem('rdc_loc', 'off'); } catch (er) {} return locSheet(); }
     if (t.dataset.loc === 'on') { t.disabled = true; return window.CourierLink && CourierLink.enableLoc(false).then(s => { if (s && s.app) toast('افتح "الأذونات" ← الموقع ← اسمح، وارجع'); if (!$('#sheet').hidden && $('#sheet .setrow')) locSheet(); }); }
@@ -180,6 +188,7 @@
 
   if (/light/.test(Q) || (!/dark/.test(Q) && matchMedia('(prefers-color-scheme: light)').matches)) { document.body.classList.add('light'); document.documentElement.classList.add('light'); }
   window.Courier = {
+    toast: (t, bad) => toast(t, bad),
     load: d => { const first = !D || D.kind !== d.kind; D = d; if (!D.orders) D.orders = []; if (!D.done) D.done = []; if (!D.today) D.today = { done: 0, cash: 0 }; if (first && D.kind === 'emp') view = 'att'; paint(); if (first && window.Att) Att.refreshHere(true); },   // pend بيتشال من رد الكاشير بس (onDone)
     setLive: (on, msg) => { live = on; liveMsg = msg || ''; if (D) header(); },
     skeleton: name => { D = { name: name || '', orders: [], done: [], cash: 0, today: { done: 0, cash: 0 }, at: 0 }; header(); $('#main').innerHTML = '<div class="cash zero sk"></div><div class="seg sk" style="height:46px"></div><div class="oc sk" style="height:220px"></div><div class="oc sk" style="height:220px"></div>'; },
