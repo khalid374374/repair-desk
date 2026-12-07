@@ -2141,23 +2141,33 @@
      دلوقتي الشريط بياخد مكانه الجديد مرة واحدة، وبنرجّعه بالـ transform لمكانه القديم ونسيبه يتحرك لحد الجديد (FLIP)؛ الـ transform بيتعمل على كارت الشاشة.
      أول الحركة وآخرها = نفس الشكل بالظبط. الخلفية ومربع البحث بيتمطّوا بالعرض، فبنعوّض الحواف (border-radius) والكلام اللي جوه البحث علشان مايتمطش.
      اتقاس على كتالوج خالد ×4: 60 فريم و9 متأخرين ← 88 و1. من غير حركة لو "حركات المتجر" مقفولة أو reduced-motion أو الشاشة مش كمبيوتر. */
+  // نفس منحنى cubic-bezier(.2, .8, .2, 1) اللي في dbFlip: الوقت (0..1) ← التقدّم
+  function dbEase(x) { var bz = function (t, a, b) { return 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t; }, lo = 0, hi = 1, t = x;
+    for (var i = 0; i < 24; i++) { t = (lo + hi) / 2; if (bz(t, .2, .2) < x) lo = t; else hi = t; } return bz(t, .8, 1); }
   function dbFlip(on) {
     var H = document.documentElement, d = document.querySelector('.dbar');
     if (!d || !d.animate || !H.classList.contains('pc-an') || !H.classList.contains('pc-bar') || noMotion() || !wide() || !d.offsetWidth) { H.classList.toggle('db-sm', on); return; }
     (d.__fl || []).forEach(function (a) { a.finish(); });
     var kids = [].slice.call(d.children), r0 = d.getBoundingClientRect(), k0 = kids.map(function (k) { return k.getBoundingClientRect(); });
-    var rad = function (e, ps) { return parseFloat(getComputedStyle(e, ps).borderTopLeftRadius) || 0; }, b0 = rad(d, '::before'), sr = d.querySelector('.db-sr'), s0 = sr ? rad(sr) : 0;
     H.classList.toggle('db-sm', on);
-    var r1 = d.getBoundingClientRect(), k1 = kids.map(function (k) { return k.getBoundingClientRect(); }), b1 = rad(d, '::before');
+    var r1 = d.getBoundingClientRect(), k1 = kids.map(function (k) { return k.getBoundingClientRect(); });
+    // مكان اللي جوه كل حاجة بيتقاس قبل أي حركة (كان بيتقاس بعد حركة الأب = خانة الكتابة بتنط ~50px في أول فريم)
+    var kc = kids.map(function (k) { return [].slice.call(k.children).map(function (c) { return { c: c, r: c.getBoundingClientRect(), ltr: getComputedStyle(c).direction === 'ltr' }; }); });
     var O = { duration: 450, easing: 'cubic-bezier(.2, .8, .2, 1)' }, cx = function (r) { return r.left + r.width / 2; }, dx = cx(r0) - cx(r1), sx = r0.width / r1.width, A = [];
+    /* 2026-12-07 (خالد: "الناف بار بيقطع والسيرش كله بيقطع والأيقونات بتتحرك من مكانها"):
+       - كان فيه border-radius في الحركة (الخلفية ومربع البحث) = كروم بيحسب الحركة دي كلها على المعالج مش كارت الشاشة، فبتقطّع وبتمشي بسرعة غير اللي جواها.
+         دلوقتي transform بس (كله على كارت الشاشة ومع بعض). الحواف بتتمط شوية في أول الحركة (البحث ~20%، والخلفية وهي لسه شفافة).
+       - الأيقونات والكلام جوه البحث: كانوا بيتثبتوا على طرفهم هم مش طرف المربع، فخانة الكتابة بتزحف ~8px وترجع. دلوقتي كل واحد على نفس البعد من طرف المربع طول الحركة. */
     A.push(d.animate([{ transform: 'translate(' + dx + 'px, ' + (r0.top - r1.top) + 'px)' }, { transform: 'none' }], O));
-    // الخلفية: بنمطّها لعرضها القديم، والحواف بالعرض مقسومة على نفس النسبة علشان تفضل مدورة صح
-    A.push(d.animate([{ transform: 'scaleX(' + sx + ')', borderRadius: (b0 / sx) + 'px / ' + b0 + 'px' }, { transform: 'none', borderRadius: b1 + 'px' }], Object.assign({ pseudoElement: '::before' }, O)));
+    A.push(d.animate([{ transform: 'scaleX(' + sx + ')' }, { transform: 'none' }], Object.assign({ pseudoElement: '::before' }, O)));
     kids.forEach(function (k, i) { var a = k0[i], b = k1[i]; if (!b.width) return; var x = cx(a) - cx(b) - dx, s = a.width / b.width, st = Math.abs(s - 1) > .005;
-      A.push(k.animate([{ transform: 'translateX(' + x + 'px)' + (st ? ' scaleX(' + s + ')' : '') }, { transform: 'none' }].map(function (f, j) { if (st && k === sr) f.borderRadius = j ? s0 + 'px' : (s0 / s) + 'px / ' + s0 + 'px'; return f; }), O));
-      // الكلام والأيقونات جوه مايتمطّوش: كل واحد بيرجع لعرضه وهو لازق في الحرف الأقرب له (الكبير زي خانة الكتابة لازق في أول السطر = يمين)، علشان مايركبوش على بعض في نص الحركة
-      if (st) [].slice.call(k.children).forEach(function (c) { var cr = c.getBoundingClientRect(); if (!cr.width) return; var big = cr.width > b.width * .4, rt = big ? getComputedStyle(c).direction !== 'ltr' : (b.right - cr.right) < (cr.left - b.left), og = rt ? 'right center' : 'left center';
-        A.push(c.animate([{ transform: 'scaleX(' + (1 / s) + ')', transformOrigin: og }, { transform: 'none', transformOrigin: og }], O)); });
+      A.push(k.animate([{ transform: 'translateX(' + x + 'px)' + (st ? ' scaleX(' + s + ')' : '') }, { transform: 'none' }], O));
+      // اللي جوه مايتمطّش: بيرجع لعرضه، وبيفضل على نفس البعد D من الطرف الأقرب له (الكبير زي خانة الكتابة من أول السطر = يمين).
+      // المربع عرضه S في كل لحظة، فالعنصر محتاج scaleX(1/S) و translateX(±D(1−1/S)). دول مش خط مستقيم، فبنحسبهم في 16 نقطة على نفس منحنى السرعة (من غير كده كان بيلف وراجع)
+      if (st) kc[i].forEach(function (o) { var c = o.c, cr = o.r; if (!cr.width) return; var big = cr.width > b.width * .4, rt = big ? !o.ltr : (b.right - cr.right) < (cr.left - b.left);
+        var D = (rt ? b.right - cr.right : cr.left - b.left) + cr.width / 2, F = [];
+        for (var n = 0; n <= 16; n++) { var S = s + (1 - s) * dbEase(n / 16); F.push({ offset: n / 16, transform: 'translateX(' + ((rt ? 1 : -1) * D * (1 - 1 / S)).toFixed(2) + 'px) scaleX(' + (1 / S).toFixed(4) + ')' }); }
+        A.push(c.animate(F, { duration: O.duration, easing: 'linear' })); });
     });
     d.__fl = A;
   }
