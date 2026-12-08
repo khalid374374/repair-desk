@@ -40,7 +40,7 @@
     } finally { loading = false; if (again) setTimeout(refresh, 300); }
   }
   const native = () => window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.RdNative;   // بيحفظ المفتاح للكود الأصلي علشان أزرار وافق/ارفض في الإشعار تشتغل والتطبيق مقفول (RdNativePlugin.java)
-  function forget(msg) { try { native() && native().save({ token: '' }); } catch (e) {} store.set('rdo_act', ''); store.set('rdo_token', ''); store.set('rdo_chan', ''); store.set('rdo_pending', ''); store.set('rdo_push', ''); if (window.OwnerFull) OwnerFull.forget(); rt.close(); if (window.Branches && Branches.onGone()) { location.reload(); return; } showPair(msg); }   // فيه فروع تانية مربوطة: نروح لأولهم
+  function forget(msg) { try { native() && native().save({ token: '' }); } catch (e) {} store.set('rdo_act', ''); store.set('rdo_qch', ''); store.set('rdo_token', ''); store.set('rdo_chan', ''); store.set('rdo_pending', ''); store.set('rdo_push', ''); if (window.OwnerFull) OwnerFull.forget(); rt.close(); if (window.Branches && Branches.onGone()) { location.reload(); return; } showPair(msg); }   // فيه فروع تانية مربوطة: نروح لأولهم
 
   /* ---------- Realtime (Phoenix websocket من غير مكتبات) ---------- */
   const rt = (() => {
@@ -195,7 +195,14 @@
     const sig = JSON.stringify(s.sub);
     if (sig !== store.get('rdo_push')) { const r = await gw({ action: 'push-token', mtoken: store.get('rdo_token'), web: s.sub }); if (r.error) return r; store.set('rdo_push', sig); }
     if (window.Branches && Branches.pushAll) Branches.pushAll(gw, sig, s.sub);
+    await quietReady();
     return { ok: true };
+  }
+  // القناة الساكتة جاهزة (2026-12-08): نقول للسيرفر مرة (ولما التوقيت يتغيّر) علشان يبعت الحاجات اللي للعلم بس وبالليل من غير صوت
+  async function quietReady() {
+    const tzo = -new Date().getTimezoneOffset(), sig = store.get('rdo_token') + '|' + tzo;
+    if (store.get('rdo_qch') === sig) return;
+    const r = await gw({ action: 'push-prefs', mtoken: store.get('rdo_token'), prefs: { qch: true, tzo } }); if (r && r.ok && r.prefs && r.prefs.qch === true) store.set('rdo_qch', sig);   // سيرفر قديم مابيحفظهاش: نجرّب تاني المرة الجاية
   }
   async function setupPush() {
     if (window.RD_WEB) { setupWebPush(false).catch(() => {}); return; }
@@ -208,6 +215,8 @@
       if (st.receive !== 'granted') return;
       // قناة "تنبيهات المحل" بأهمية عالية: الإشعار بيطلع فوق الشاشة وبصوت (خالد 2026-10-30: كان بييجي ساكت في القايمة ومابياخدش باله منه)
       try { await P.createChannel({ id: 'alerts', name: 'تنبيهات المحل', description: 'تحويل ماتسجلش، تقفيل الوردية، طلبات الموظفين', importance: 5, visibility: 1, vibration: true, lights: true }); } catch (e) {}
+      // قناة من غير صوت ولا هزة: للحاجات اللي للعلم بس، وكل حاجة بالليل (ماعدا طلبات الموظفين)
+      try { await P.createChannel({ id: 'quiet', name: 'تنبيهات هادية', description: 'من غير صوت: اللي اتسجل أوتوماتيك، ملخص اليوم، وبالليل', importance: 2, visibility: 1, vibration: false, lights: false }); await quietReady(); } catch (e) {}
       if (!pushInit) {
         pushInit = true;
         P.addListener('registration', async t => {

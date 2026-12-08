@@ -127,10 +127,11 @@
     const list = (arr, f, sub) => { const mx = Math.max(1, ...arr.map(x => x[f])); return arr.map(x => row(x, x[f], mx, sub && sub(x))).join(''); };
     const acc = (id, ic, t, body, tip, emptyTxt) => { const open = id in sxOpen ? sxOpen[id] : (id === 'view' || id === 'miss') && !!body; return `<details data-sxo="${id}"${open ? ' open' : ''}><summary>${ic} ${t}</summary>${body || `<div class="mut st-none">${emptyTxt || 'لسه مفيش'}</div>`}${body && tip ? `<div class="st-tip">💡 ${tip}</div>` : ''}</details>`; };
     const f = r.funnel, srcMx = Math.max(1, ...r.src.map(x => x.pct));
-    const fun = [['زاروا', f.v], ['فتحوا منتج', f.pv], ['حطوا في السلة', f.cart], ['طلبوا', f.ord]].map(([n, v]) => `<div class="st"><span>${n}</span><div class="bx"><i style="width:${Math.max(v ? 12 : 0, v)}%">${v}</i></div></div>`).join('');
+    // (خالد 2026-12-07، اختيار A زي الكاشير) النسبة بـ % جوه الشريط، وجنبها العدد الحقيقي "9 من 51"
+    const fun = [['زاروا', f.v, k.v], ['فتحوا منتج', f.pv, k.pv], ['حطوا في السلة', f.cart, k.cart], ['طلبوا', f.ord, k.ord]].map(([n, v, c], i) => `<div class="st"><span>${n}</span><div class="bx"><i style="width:${Math.max(v ? 12 : 0, v)}%">${v}%</i></div><small class="cnt">${i ? N(c) + ' من ' + N(k.v) : N(c) + ' زيارة'}</small></div>`).join('');
     return seg + `<div class="st-kp">${kp.map(([ic, n, v, d]) => `<div><small>${ic} ${n}</small><b class="num">${N(v)}</b>${d}</div>`).join('')}<div class="w"><small>❤️ ضافوا للمفضلة</small><b class="num">${N(k.fav)}</b></div></div>
       <div class="card"><div class="st-h">📈 الزيارات كل يوم <small>آخر 30 يوم${bestDay ? ' · أعلى يوم ' + esc(bestDay) : ''}</small></div><div class="st-ch"><svg preserveAspectRatio="none" role="img" aria-label="الزيارات كل يوم">${bars}</svg></div><div class="st-ax"><span>النهارده</span><span>من شهر</span></div></div>
-      <div class="card st-f"><div class="st-h">🔻 من كل 100 زيارة</div>${fun}${k.cart >= 5 && k.ord * 2 < k.cart ? '<div class="st-tip">💡 كتير بيحطوا في السلة ومابيكمّلوش: بص على "في السلة وماطلبوش" تحت.</div>' : ''}</div>
+      <div class="card st-f"><div class="st-h">🔻 من كل 100 زيارة <small>النسبة · والعدد الحقيقي</small></div>${fun}${k.cart >= 5 && k.ord * 2 < k.cart ? '<div class="st-tip">💡 كتير بيحطوا في السلة ومابيكمّلوش: بص على "في السلة وماطلبوش" تحت.</div>' : ''}</div>
       <div class="st-acc">
         ${acc('view', '👀', 'الأكتر فتحًا', list(r.top.view, 'v', x => x.o ? 'طلبوا منه ' + N(x.o) : 'مفيش طلبات'))}
         ${acc('fav', '❤️', 'الأكتر في المفضلة', list(r.top.fav, 'f'), 'لو نزّلت سعر حاجة هنا، اللي حاطينها في المفضلة بيشوفوا "نزل X".')}

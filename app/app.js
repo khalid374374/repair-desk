@@ -18,31 +18,40 @@
 
   /* ---------- الشاشات ---------- */
   // مقارنة (خالد 2026-11-07): ▲ أخضر لو زاد، ▼ أحمر لو قل، ومن غير حاجة لو مفيش رقم قبله
-  const cmpChip = (a, b, label) => { if (!(b > 0)) return ''; const p = Math.round((a - b) / b * 100); return `<span class="cmp ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${Math.abs(p)}% ${esc(label)}</span>`; };
+  // زيادة كبيرة (امبارح كان رقم صغير): "▲ 14900%" مالهاش معنى → "▲ 150 ضعف" (2026-12-08)
+  const cmpChip = (a, b, label) => { if (!(b > 0)) return ''; const p = Math.round((a - b) / b * 100), x = a / b, xs = x >= 10 ? fmt(x) : String(Math.round(x * 10) / 10);
+    return `<span class="cmp ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : '='} ${p >= 200 ? `${xs} ${x >= 3 && x <= 10 && Number.isInteger(+xs) ? 'أضعاف' : 'ضعف'}` : Math.abs(p) + '%'} ${esc(label)}</span>`; };
   const todayVsYday = () => (D.week && D.week.length > 1 ? cmpChip(D.week[D.week.length - 1].v, D.week[D.week.length - 2].v, 'عن امبارح') : '');
-  function home() {
-    const t = D.today, c = D.counts;
-    const dr = D.drawer;
-    // طلبات الموظفين (approvals.js على الكاشير): وافق / ارفض. اللي اتبعت قراره بيستخبى لحد الملخص الجاي
-    const apr = (D.approvals || []).filter(a => !(window.__aprSent || {})[a.id]);
-    const aprCard = apr.length ? `<div class="card apr"><div class="lbl">🙋 طلبات الموظفين (${apr.length})</div>${apr.map(a => `<div class="apr-r"><div><b>${esc(a.kindName)} — ${esc(a.by)}</b><small>${esc(a.title)}</small></div>
-      <div class="apr-b"><button class="ok" data-apr="${esc(a.id)}">✓ وافق</button><button class="no" data-apn="${esc(a.id)}">✕</button></div></div>`).join('')}</div>` : '';
-    // تحويلات على تليفون المحافظ ماتسجلتش (watcher.js على الكاشير): سجّلها / اتسجلت / تجاهل — زي الكاشير (خالد 2026-10-30)
-    const wl = (D.watch || []).filter(w => !(window.__waSent || {})[w.id]);
+  /* الرئيسية بشكل "هادي ومرتب" (خالد 2026-12-08 اختار الشكل 1): رقم كبير واحد فوق، أزرار سريعة، و"محتاجك" زي صندوق رسايل */
+  const av = (c, ic) => `<i class="av ${c}">${ico(ic)}</i>`;
+  // كل اللي مستني قرار الصاحب في كارت واحد: طلبات الموظفين + الحضور + التحويلات اللي ماتسجلتش
+  function inbox() {
+    const apr = (D.approvals || []).filter(a => !(window.__aprSent || {})[a.id]);   // اللي اتبعت قراره بيستخبى لحد الملخص الجاي
+    const wl = (D.watch || []).filter(w => !(window.__waSent || {})[w.id]);   // watcher.js على الكاشير: سجّلها / اتسجلت / تجاهل
     const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : `من ${Math.round(m / 1440)} يوم`; };
-    const waCard = wl.length ? `<div class="card apr wa"><div class="lbl">📲 تحويلات ماتسجلتش (${wl.length})</div>${wl.map(w => `<div class="apr-r col"><div><b>${w.dir === 'in' ? '📥 دخل' : '📤 خرج'} ${fmt(w.amt)} — ${esc(w.name)}${w.line4 ? ` <bdi dir="ltr" class="num lbl">…${esc(w.line4)}</bdi>` : ''}</b>
-        <small>${w.status === 'diff' ? '⚠ اتسجل بمبلغ تاني' : 'مش في الوردية'} · ${ago(w.at)}${w.who ? ' · ' + esc(w.who) : ''}</small></div>
-      <div class="apr-b">${w.status === 'missing' ? `<button class="ok" data-wa="record" data-wid="${esc(w.id)}">➕ سجّلها</button>` : ''}<button class="ok2" data-wa="done" data-wid="${esc(w.id)}">✓ اتسجلت</button><button class="no" data-wa="ignore" data-wid="${esc(w.id)}">تجاهل</button></div></div>`).join('')}</div>` : '';
-    const X = window.OwnerExtras;
-    return aprCard + waCard + (window.OwnerStore ? OwnerStore.card() : '') + (X ? X.todayCard() : '') + `<div class="card"><div class="lbl">💵 في الدرج دلوقتي (تقريبي)</div>${dr ? `<div class="big">${count(dr.now)}</div><div class="lbl">وردية ${dr.shiftNo} · مفتوحة من ${esc(D.cur && D.cur.from ? D.cur.from : dr.openedAt)}${dr.by ? ' · ' + esc(dr.by) : ''}</div>` : '<div class="empty" style="padding:12px 0">مفيش وردية مفتوحة</div>'}</div>
-      ${D.cur ? `<div class="card"><div class="lbl">💰 دخل الوردية ${D.cur.no}${D.cur.from ? ' · من ' + esc(D.cur.from) : ''}</div><div class="big g">${count(D.cur.total)}</div>${todayVsYday() ? `<div class="lbl">مكسب النهاردة ${todayVsYday()}</div>` : ''}
-        <div class="row"><span>🛠 صافي الصيانة${D.cur.repairN ? ` <small class="lbl">(${D.cur.repairN} جهاز)</small>` : ''}</span><b>${fmt(D.cur.repairNet)}</b></div>
-        <div class="row"><span>🎧 مبيعات الإكسسوار${D.cur.accN ? ` <small class="lbl">(${D.cur.accN} فاتورة)</small>` : ''}</span><b>${fmt(D.cur.accSales)}</b></div>
-        <div class="row"><span>🔁 عمولات التحويل والكارت</span><b>${fmt(D.cur.fees)}</b></div>
-        <div class="lbl" style="margin-top:6px">المكسب الحقيقي في التقارير 📊</div></div>`
-      : `<div class="card"><div class="lbl">💰 مكسب النهاردة لحد دلوقتي ${todayVsYday()}</div><div class="big g">${count(t.profit)}</div>
-        <div class="row"><span>🔁 عمولات التحويل والكارت</span><b>${fmt(t.fees)}</b></div><div class="row"><span>🛠 صافي الصيانة</span><b>${fmt(t.repairNet)}</b></div><div class="row"><span>🎧 إكسسوار</span><b>${fmt(t.acc)}</b></div></div>`}
-      <div class="grid3"><button class="mini" data-go="repair" data-rt="waiting"><b>${c.waiting}</b><span>استلمت</span></button><button class="mini" data-go="repair" data-rt="processing"><b>${c.processing}</b><span>في الصيانة</span></button><button class="mini" data-go="repair" data-rt="done"><b class="g">${c.doneToday}</b><span>اتسلّم النهاردة</span></button></div>
+    const ar = apr.map(a => `<div class="apr-r">${av('b', 'wallet')}<div class="t"><b>${esc(a.kindName)} — ${esc(a.by)}</b><small>${esc(a.title)}</small></div>
+      <div class="apr-b"><button class="no" data-apn="${esc(a.id)}" aria-label="ارفض">✕</button><button class="ok" data-apr="${esc(a.id)}">وافق</button></div></div>`).join('');
+    const wr = wl.map(w => `<div class="apr-r col"><div class="apr-h">${av('o', 'swap')}<div class="t"><b>${w.dir === 'in' ? 'دخل' : 'خرج'} ${fmt(w.amt)} — ${esc(w.name)}${w.line4 ? ` <bdi dir="ltr" class="num lbl">…${esc(w.line4)}</bdi>` : ''}</b>
+        <small>${w.status === 'diff' ? '⚠ اتسجل بمبلغ تاني' : 'تحويل مش في الوردية'} · ${ago(w.at)}${w.who ? ' · ' + esc(w.who) : ''}</small></div></div>
+      <div class="apr-b">${w.status === 'missing' ? `<button class="ok" data-wa="record" data-wid="${esc(w.id)}">سجّلها</button>` : ''}<button class="ok2" data-wa="done" data-wid="${esc(w.id)}">اتسجلت</button><button class="no" data-wa="ignore" data-wid="${esc(w.id)}">تجاهل</button></div></div>`).join('');
+    const at = window.OwnerAtt ? OwnerAtt.homeCard() : '', atN = window.OwnerAtt && OwnerAtt.todoN ? OwnerAtt.todoN() : 0;
+    const n = apr.length + wl.length + atN; if (!n) return '';
+    return `<div class="sec-h">محتاجك <i class="sec-n">${n}</i></div><div class="card apr inbox">${ar}${at}${wr}</div>`;
+  }
+  // الطلبات (للرئيسية وللجرس): محتاجك + طلبات المتجر + أجهزة النهارده
+  const reqCards = () => inbox() + (window.OwnerStore ? OwnerStore.card() : '') + (window.OwnerExtras ? OwnerExtras.todayCard() : '');
+  function home() {
+    const t = D.today, c = D.counts, dr = D.drawer, C = D.cur;
+    const prof = C ? C.total : t.profit, rep = C ? C.repairNet : t.repairNet, acc = C ? C.accSales : t.acc, fees = C ? C.fees : t.fees, cmp = todayVsYday();
+    const hero = `<button class="hero" data-go="shift"><div class="hk">${C ? `دخل الوردية ${C.no}${C.from ? ' · من ' + esc(C.from) : ''}` : 'مكسب النهارده لحد دلوقتي'}</div>
+      <div class="hv">${count(prof)}</div>${cmp ? `<div class="hc">${C ? 'مكسب النهارده ' : ''}${cmp}</div>` : ''}
+      <div class="hs"><div><small>في الدرج <em>تقريبي</em></small><b class="num">${dr ? count(dr.now) : '—'}</b></div><div><small>صيانة${C && C.repairN ? ` (${C.repairN})` : ''}</small><b class="num">${fmt(rep)}</b></div><div><small>إكسسوار${C && C.accN ? ` (${C.accN})` : ''}</small><b class="num">${fmt(acc)}</b></div></div>
+      <div class="hf">${dr ? `وردية ${dr.shiftNo} · مفتوحة من ${esc(C && C.from ? C.from : dr.openedAt)}${dr.by ? ' · ' + esc(dr.by) : ''}` : 'مفيش وردية مفتوحة'}${fees ? ` · عمولات <b class="num">${fmt(fees)}</b>` : ''}</div></button>`;
+    const F = FULL || {}, attOn = !!(F.att && F.att.on);
+    const qb = (ic, txt, at) => `<button class="qa-b" ${at}><span>${ico(ic)}</span>${txt}</button>`;
+    const qa = `<div class="qa">${qb('plus', 'استلام جهاز', 'data-qa="new"')}${D.stock ? qb('scan', 'فاتورة', 'data-qa="inv"') : ''}${attOn ? qb('clock', 'الحضور', 'data-qa="att"') : ''}${qb('chart', 'التقارير', 'data-go="reports"')}</div>`;
+    return hero + qa + reqCards()
+      + `<div class="grid3"><button class="mini" data-go="repair" data-rt="waiting"><b>${c.waiting}</b><span>استلمت</span></button><button class="mini" data-go="repair" data-rt="processing"><b>${c.processing}</b><span>في الصيانة</span></button><button class="mini" data-go="repair" data-rt="done"><b class="g">${c.doneToday}</b><span>اتسلّم النهاردة</span></button></div>
       ${D.alerts.length ? `<div class="card"><div class="lbl">🔔 محتاج تاخد بالك</div>${D.alerts.map(a => `<div class="al"><i>${a.icon}</i><div>${rich(a.text, a.lvl)}${a.sub ? `<small>${esc(a.sub)}</small>` : ''}</div></div>`).join('')}</div>` : ''}`;
   }
   /* ---------- الوردية كاملة (خالد 2026-11-14، فكرة 1): نفس أرقام شاشة الكاشير بالظبط (shift.state كصاحب المحل، متشفّرة من الكاشير) ---------- */
@@ -60,19 +69,20 @@
     const notes = (c.notes || []).length ? `<div class="lbl" style="margin-top:12px">📝 ملاحظات للي هيستلم</div>${c.notes.map(n => `<div class="al"><i>●</i><div>${esc(n.txt)}<small>${esc(n.by || '')}${n.t ? ' · ' + hm(n.t) : ''}</small></div></div>`).join('')}` : '';
     return `<div class="card goal-card"><div class="lbl">🎯 مبيعات الوردية</div><div class="row"><span>${g ? `${p}% من الهدف` : 'من غير هدف'}</span><b>${fmt(c.sales)}${g ? ` <small class="lbl">/ ${fmt(g)}</small>` : ''}</b></div>${g ? `<div class="gbar"><u style="width:${p}%"></u></div>` : ''}${notes}</div>`;
   }
-  function shiftNow(F) {
-    const s = F.shift; if (!s) return '<div class="card"><div class="empty">مفيش وردية مفتوحة على الكاشير</div></div>';
+  function shiftNow(F, part) {
+    const s = F.shift; if (!s) return part === 'rest' ? '' : '<div class="card"><div class="empty">مفيش وردية مفتوحة على الكاشير</div></div>';
     const who = s.holder || s.who || '';
-    const drawer = `<div class="card"><div class="sh-h"><div class="lbl">💵 في الدرج لحد دلوقتي <small>تقريبي</small></div><small>وردية ${s.no}${who ? ' · ' + esc(who) : ''} · من ${hm(s.openedAt)}</small></div>
-      <div class="big">${count(s.cashNow)}</div>
-      <div class="row"><span>نقدي أول الوردية</span><b>${money(s.openCash)}</b></div>${s.feesCash ? `<div class="row"><span>🔁 عمولات دخلت الدرج</span><b class="g">+${fmt(s.feesCash)}</b></div>` : ''}</div>`;
+    // الدرج = الرقم الكبير فوق (شكل "هادي ومرتب"، 2026-12-08)
+    const drawer = `<div class="hero hero-s"><div class="hk">في الدرج لحد دلوقتي · تقريبي</div><div class="hv big">${count(s.cashNow)}</div>
+      <div class="hs"><div><small>نقدي أول الوردية</small><b class="num">${money(s.openCash)}</b></div>${s.feesCash ? `<div><small>عمولات دخلت الدرج</small><b class="num">+${fmt(s.feesCash)}</b></div>` : ''}</div>
+      <div class="hf">وردية ${s.no}${who ? ' · ' + esc(who) : ''} · من ${hm(s.openedAt)}</div></div>`;
     const bals = (s.bal || []).length ? `<div class="card"><div class="lbl">💳 الأرصدة <small>· الفرق من أول الوردية</small></div>${s.bal.map(b => { const now = b.close != null ? b.close : b.auto ? b.now : null, d = now != null && b.open != null ? now - b.open : null;   // مكنة (مش من الحركات) بتتكتب في التقفيل زي الكاشير
       return `<div class="row"><span>${esc(b.name)}</span><b>${now == null ? '<small class="mut">بيتكتب في التقفيل</small>' : money(now)}${d ? ` <small class="${d < 0 ? 'r' : 'g'}">${d > 0 ? '+' : ''}${money(d)}</small>` : ''}</b></div>`; }).join('')}</div>` : '';
     const es = F.entries || [], groups = shGroups(es);
     const moves = `<div class="card"><div class="lbl">🧾 حركات الوردية <small>· ${es.length} حركة</small></div>${groups.length ? groups.map(([k, ic, t, l]) => {
       const tot = l.reduce((a, e) => a + (+e.amt || 0), 0), fee = l.reduce((a, e) => a + (+e.fee || 0), 0), out = l.every(entryOut), names = [...new Set(l.map(e => e.personName || e.note || e.lineName).filter(Boolean))].slice(0, 3).join('، ');
       return `<button class="sh-sec" data-sg="${k}"><i>${ic}</i><span>${t}<small>${l.length} ${l.length === 1 ? 'حركة' : 'حركات'}${k === 'xfer' && fee ? ' · عمولة ' + fmt(fee) : names ? ' · ' + esc(names) : ''}</small></span><b class="${k === 'rep' || k === 'etc' || k === 'xfer' ? '' : out ? 'r' : 'g'}">${k === 'rep' || k === 'etc' || k === 'xfer' ? fmt(tot) : (out ? '−' : '+') + fmt(tot)}</b><em>‹</em></button>`; }).join('') : '<div class="empty">لسه مفيش حركات في الوردية دي</div>'}</div>`;
-    return drawer + bals + moves;
+    return part === 'top' ? drawer : part === 'rest' ? bals + moves : drawer + bals + moves;
   }
   /* الخطوة 2: الورديات اللي اتقفلت زي الكاشير: سطر لكل شهر (عدد الورديات، العمولات، الزيادة والعجز، الاتنين مع بعض)، ودوسة على وردية = تفاصيلها */
   const ymOf = t => new Date(t).toLocaleDateString('sv').slice(0, 7);
@@ -206,10 +216,10 @@
     if (F) {
       const seg = [['now', 'دلوقتي'], ['hist', 'الورديات'], ['month', 'الشهر'], ['ppl', 'الناس']];
       return `<div class="seg s4">${seg.map(([k, n]) => `<button class="${shiftTab === k ? 'on' : ''}" data-sht="${k}">${n}</button>`).join('')}</div>`
-        + (shiftTab === 'now' ? goalCard() + shiftNow(F) : shiftTab === 'hist' ? shiftHist() : shiftTab === 'month' ? shiftMonth() : shiftPeople());
+        + (shiftTab === 'now' ? shiftNow(F, 'top') + goalCard() + (window.OwnerAtt ? OwnerAtt.nowCard() : '') + shiftNow(F, 'rest') : shiftTab === 'hist' ? shiftHist() : shiftTab === 'month' ? shiftMonth() : shiftPeople());
     }
     const hint = FULLST === 'rekey' ? '<div class="card sh-hint">🔐 الكاشير غيّر مفتاح التشفير: اربط الموبايل تاني بالـ QR علشان تشوف الوردية كاملة</div>' : '';
-    return hint + goalCard() + shiftOld();
+    return hint + goalCard() + (window.OwnerAtt ? OwnerAtt.nowCard() : '') + shiftOld();
   }
   function shiftOld() {
     const lineCol = p => (p > 75 ? 'var(--rd)' : p > 50 ? 'var(--or)' : 'var(--gr)');   // نفس ألوان البرنامج: لحد 50 أخضر، 51–75 برتقالي، فوق 75 أحمر
@@ -344,10 +354,21 @@
     const dir = ORDER.indexOf(v) > ORDER.indexOf(cur) ? 'in-l' : 'in-r';   // RTL: التبويب اللي على الشمال بيدخل من الشمال
     $(`.view[data-v="${cur}"]`).classList.remove('on');
     cur = v; $(`.view[data-v="${v}"]`).classList.add('on');
-    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    tabsOn(v);
     $('#h-title').textContent = v === 'home' ? D.shop : TITLES[v];
     paint(v, dir, true);   // رجعت لصفحة اتفتحت قبل كده: بنحدّث اللي اتغيّر بس (من غير ما الأرقام تعدّ تاني)
   }
+
+  // التقارير والمتجر جوه "المزيد" (2026-12-08): لما تكون فيهم، "المزيد" هو اللي منوّر
+  function tabsOn(v) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v || (b.id === 't-more' && (v === 'reports' || v === 'store')))); }
+  const ico = n => `<svg class="ti"><use href="#i-${n}"/></svg>`;
+  function moreSheet(btn) {
+    const st = document.querySelector('#tabs [data-v="store"]'), hasStore = st && !st.hidden;
+    const nNew = parseInt(($('#t-more-n') || {}).textContent, 10) || 0;
+    const it = (k, ic, t, sub, badge) => `<button class="mr-i${cur === k ? ' on' : ''}" data-mr="${k}"><i class="mr-ic">${ico(ic)}</i><span class="mr-t"><b>${t}${badge ? ` <em class="mr-n">${badge}</em>` : ''}</b><small>${sub}</small></span><svg class="ti mr-ch"><use href="#i-chev"/></svg></button>`;
+    openSheet(`<button class="x" id="sh-x">✕</button><h3>المزيد</h3><div class="mr-l">${hasStore ? it('store', 'cart', 'المتجر', 'الطلبات والمنتجات والزيارات', nNew ? nNew + ' جديد' : '') : ''}${it('reports', 'chart', 'التقارير', 'الشهر والأرباح والمقارنة')}${it('settings', 'gear', 'الإعدادات', 'الشكل والإشعارات والربط')}</div>`, btn);
+  }
+  function afterClose(fn) { const w = () => ($('#sheet').hidden ? fn() : requestAnimationFrame(w)); requestAnimationFrame(w); }
 
   /* ---------- Hero: تفاصيل التذكرة ---------- */
   let heroFrom = null, fullOpen = false, stale = false;   // stale: بيانات جديدة وصلت والنافذة مفتوحة
@@ -420,7 +441,11 @@
 
   /* ---------- الأحداث ---------- */
   document.addEventListener('click', e => {
-    const tab = e.target.closest('#tabs button'); if (tab) return go(tab.dataset.v);
+    const tab = e.target.closest('#tabs button'); if (tab) return tab.dataset.v === 'more' ? moreSheet(tab) : go(tab.dataset.v);
+    const ntold = e.target.closest('[data-ntold]'); if (ntold) { const nl = $('#nt-list'), s0 = nl.dataset.s0 != null ? +nl.dataset.s0 : seenT(); oldOpen = true; nl.innerHTML = notesHTML(s0); bindSwipe(nl, s0); return; }
+    const ng = e.target.closest('.nt-r.grp'); if (ng) { ng.classList.toggle('open'); return; }
+    const qa = e.target.closest('[data-qa="att"]'); if (qa) { shiftTab = 'now'; if (cur === 'shift') return paint('shift', null, true); return go('shift'); }
+    const mr = e.target.closest('[data-mr]'); if (mr) { const k = mr.dataset.mr; history.back(); return k === 'settings' ? afterClose(() => $('#h-menu').click()) : go(k); }
     const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go, g.dataset.rt);
     const rt = e.target.closest('.seg [data-rt]'); if (rt) { repairTab = rt.dataset.rt; return paint('repair'); }
     const sht = e.target.closest('.seg [data-sht]'); if (sht) { shiftTab = sht.dataset.sht; return paint('shift', null, true); }
@@ -469,18 +494,38 @@
   }
   function setStar(x, on) { let l = starList().filter(y => nkey(y) !== nkey(x)); if (on) l.unshift({ t: x.t, title: x.title, body: x.body, kind: x.kind }); lsSet('rdo_notes_star', l.slice(0, 60)); }
   function delNote(x) { const d = [...delKeys(), nkey(x)]; lsSet('rdo_notes_del', d.slice(-400)); setStar(x, false); }
+  /* إشعارات أقل إزعاج (خالد 2026-12-08: "اللي اشوفه خلاص ميبقاش ظاهر"):
+     - نفس النوع ورا بعض في 10 دقايق = صف واحد "×N" (آخر واحد فوق، والباقي لما تدوس)
+     - اللي شفته (قبل آخر مرة فتحت الجرس) بيستخبى تحت "القديم (N)"، ماعدا ⭐ */
+  function groupNotes(list) {
+    const out = [];
+    for (const x of list) {
+      const g = out[out.length - 1], k = x.kind || x.title;
+      if (g && !x.star && !g.star && (g.kind || g.title) === k && g.grp[g.grp.length - 1].t - x.t <= 600e3) { g.grp.push(x); continue; }
+      out.push({ ...x, grp: [x] });
+    }
+    return out;
+  }
+  let oldOpen = false;
+  function notesHTML(s0) {
+    const G = groupNotes(visibleNotes()), now = G.filter(g => g.star || g.t > s0), old = G.filter(g => !g.star && g.t <= s0);
+    if (!G.length) return '<div class="lbl">لسه مفيش إشعارات</div>';
+    return (now.length ? now.map(g => noteHTML(g, s0)).join('') : '<div class="lbl nt-none">مفيش إشعارات جديدة ✓</div>')
+      + (old.length ? (oldOpen ? `<div class="nt-oldh lbl">القديم</div>${old.map(g => noteHTML(g, s0)).join('')}` : `<button class="nt-old" data-ntold="1">القديم (${old.length}) ‹</button>`) : '');
+  }
   function paintBell() {
-    const n = (D ? visibleNotes().filter(x => x.t > seenT() && !x.star).length : 0) + pend(), el = $('#h-bell-n'); if (!el) return;
+    const n = (D ? groupNotes(visibleNotes()).filter(x => x.t > seenT() && !x.star).length : 0) + pend(), el = $('#h-bell-n'); if (!el) return;
     el.hidden = !n; el.textContent = n > 99 ? '99+' : n;
   }
   const when = t => { const d = new Date(t), m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.round(m / 60)} ساعة` : d.toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); };
-  const noteHTML = (x, s0) => `<div class="nt-w" data-nk="${esc(nkey(x))}"><div class="nt-bg"><span class="st">⭐ ${x.star ? 'شيل النجمة' : 'مهمة'}</span><span class="dl">🗑 مسح</span></div>
-      <div class="nt-r${x.t > s0 ? ' new' : ''}${x.star ? ' star' : ''}"><b>${x.star ? '⭐ ' : ''}${esc(x.title)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}<small>${when(x.t)}</small></div></div>`;
+  const noteHTML = (x, s0) => { const g = x.grp || [x], n = g.length;
+    return `<div class="nt-w" data-nk="${esc(nkey(x))}"><div class="nt-bg"><span class="st">⭐ ${x.star ? 'شيل النجمة' : 'مهمة'}</span><span class="dl">🗑 مسح${n > 1 ? ' الـ' + n : ''}</span></div>
+      <div class="nt-r${x.t > s0 ? ' new' : ''}${x.star ? ' star' : ''}${n > 1 ? ' grp' : ''}"><b>${x.star ? '⭐ ' : ''}${esc(x.title)}${n > 1 ? ` <i class="nt-n">×${n}</i>` : ''}</b>${x.body ? `<p>${esc(x.body)}</p>` : ''}${n > 1 ? `<div class="nt-more">${g.slice(1).map(y => `<p>${esc(y.title !== x.title ? y.title + ' · ' : '')}${esc(y.body || '')} <small>${when(y.t)}</small></p>`).join('')}</div>` : ''}<small>${when(x.t)}${n > 1 ? ` · و${n - 1} كمان` : ''}</small></div></div>`; };
   function bindSwipe(root, s0) {
     root.querySelectorAll('.nt-w').forEach(w => {
       const row = w.querySelector('.nt-r'), key = w.dataset.nk;
       let x0 = 0, y0 = 0, dx = 0, on = false, lock = false, id = null;
-      const note = () => visibleNotes().find(x => nkey(x) === key);
+      const note = () => groupNotes(visibleNotes()).find(x => nkey(x) === key);
       row.addEventListener('pointerdown', e => { on = true; lock = false; dx = 0; x0 = e.clientX; y0 = e.clientY; id = e.pointerId; row.style.transition = 'none'; });
       row.addEventListener('pointermove', e => {
         if (!on) return; const ddx = e.clientX - x0, ddy = e.clientY - y0;
@@ -491,10 +536,10 @@
         if (!on) return; on = false; const x = note(); row.style.transition = 'transform .2s ease';
         if (!lock || !x) { row.style.transform = ''; return; }
         if (dx <= -90) {   // مسح: بتخرج وتتقفل
-          row.style.transform = `translateX(-110%)`; delNote(x);
+          row.style.transform = `translateX(-110%)`; x.grp.forEach(delNote);   // المجموعة كلها
           setTimeout(() => { w.style.maxHeight = w.offsetHeight + 'px'; void w.offsetHeight; w.style.transition = 'max-height .2s ease, opacity .2s'; w.style.maxHeight = '0'; w.style.opacity = '0'; setTimeout(() => { w.remove(); paintBell(); if (!root.querySelector('.nt-w')) root.innerHTML = '<div class="lbl">لسه مفيش إشعارات</div>'; }, 220); }, 160);
         } else if (dx >= 90) {   // نجمة (أو شيلها): بترجع مكانها، والترتيب بيتحدّث
-          setStar(x, !x.star); row.style.transform = ''; root.innerHTML = visibleNotes().map(n => noteHTML(n, s0)).join(''); bindSwipe(root, s0);   // root = قايمة الإشعارات نفسها
+          setStar(x, !x.star); row.style.transform = ''; root.innerHTML = notesHTML(s0); bindSwipe(root, s0);   // root = قايمة الإشعارات نفسها
         } else row.style.transform = '';
         w.classList.remove('to-del', 'to-star');
       };
@@ -502,15 +547,15 @@
     });
   }
   function bellHTML(s0, notes) {
-    const reqs = VIEWS.home().split('<div class="card"><div class="lbl">💵')[0];   // نفس كروت الطلبات والتحويلات اللي في الرئيسية (بنفس الزراير)
+    const reqs = reqCards();   // نفس "محتاجك" وطلبات المتجر اللي في الرئيسية (بنفس الزراير)
     return `<button class="x" id="sh-x">✕</button><h3>🔔 الإشعارات والطلبات</h3>${reqs}
-      <div class="card"><div class="lbl">📨 الإشعارات <small class="mut">⬅ اسحب شمال تمسح · اسحب يمين ⭐ مهمة ➡</small></div><div id="nt-list">${notes.length ? notes.map(x => noteHTML(x, s0)).join('') : '<div class="lbl">لسه مفيش إشعارات</div>'}</div></div>`;
+      <div class="card"><div class="lbl">📨 الإشعارات <small class="mut">⬅ اسحب شمال تمسح · اسحب يمين ⭐ مهمة ➡</small></div><div id="nt-list">${notesHTML(s0)}</div></div>`;
   }
   function openBell() {
     if (!D) return;
-    const s0 = seenT(), notes = visibleNotes();
+    const s0 = seenT(), notes = visibleNotes(); oldOpen = false;
     openSheet(bellHTML(s0, notes), $('#h-bell'));
-    const nl = $('#nt-list'); if (nl) bindSwipe(nl, s0);
+    const nl = $('#nt-list'); if (nl) { nl.dataset.s0 = s0; bindSwipe(nl, s0); }
     if (notes.length) try { localStorage.setItem('rdo_notes_seen', String(Math.max(...notes.map(x => x.t)))); } catch (e) {}
     paintBell();
   }

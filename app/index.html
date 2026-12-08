@@ -21,7 +21,7 @@
      البيانات من الكاشير (link.js): ربط بـ QR مرة واحدة، وبعدين تحديث لحظي. #demo = بيانات تجريبية (data.js). -->
 <header class="top">
   <div><b id="h-title">الرئيسية</b><small id="h-sub">…</small></div>
-  <div class="top-r"><span class="live off" id="h-live">● بيتوصّل</span><button id="h-bell" aria-label="الإشعارات والطلبات">🔔<i id="h-bell-n" hidden></i></button><button id="h-menu" aria-label="الإعدادات">⋮</button></div>
+  <div class="top-r"><span class="live off" id="h-live">● بيتوصّل</span><button id="h-bell" aria-label="الإشعارات والطلبات"><svg class="ti"><use href="#i-bell"/></svg><i id="h-bell-n" hidden></i></button><button id="h-menu" aria-label="الإعدادات"><svg class="ti"><use href="#i-gear"/></svg></button></div>
 </header>
 <div class="br-bar" id="br-bar" hidden></div>
 <main id="views">
@@ -32,13 +32,40 @@
   <section class="view" data-v="stock"></section>
   <section class="view" data-v="reports"></section>
 </main>
+<!-- أيقونات خطوط (2026-12-08، شكل "هادي ومرتب"): بدل الإيموجي علشان يبان تطبيق مش صفحة -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-shift" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.7 12.4a1.5 1.5 0 0 0 1.5 1.1h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M16 13.5h2"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l7-7"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9 4.5 4h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M6 8.5v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-2M12 13.5v2"/></symbol>
+</svg>
 <nav class="tabs" id="tabs">
-  <button data-v="home" class="on"><b>🏠</b>الرئيسية</button>
-  <button data-v="shift"><b>🏪</b>الوردية</button>
-  <button data-v="repair"><b>🛠</b>الصيانة</button>
-  <button data-v="store" hidden><b>🛒</b>المتجر</button>
-  <button data-v="stock"><b>📦</b>المخزن</button>
-  <button data-v="reports"><b>📊</b>التقارير</button>
+  <button data-v="home" class="on"><b><svg class="ti"><use href="#i-home"/></svg></b>الرئيسية</button>
+  <button data-v="shift"><b><svg class="ti"><use href="#i-shift"/></svg></b>الوردية</button>
+  <button data-v="repair"><b><svg class="ti"><use href="#i-tool"/></svg></b>الصيانة</button>
+  <button data-v="stock"><b><svg class="ti"><use href="#i-box"/></svg></b>المخزن</button>
+  <!-- المتجر والتقارير جوه "المزيد" (5 تبويبات بس). الزرارين فاضلين علشان "المتجر موجود؟" (hidden) والحركة -->
+  <button data-v="store" class="in-more" hidden><b><svg class="ti"><use href="#i-cart"/></svg></b>المتجر</button>
+  <button data-v="reports" class="in-more"><b><svg class="ti"><use href="#i-chart"/></svg></b>التقارير</button>
+  <button data-v="more" id="t-more"><b><svg class="ti"><use href="#i-more"/></svg><i id="t-more-n" hidden></i></b>المزيد</button>
 </nav>
 <div class="sheet-bg" id="sheet-bg" hidden></div>
 <div class="sheet" id="sheet" hidden></div>
@@ -80,6 +107,7 @@
 <script src="stock.js"></script>
 <script src="vendor/fflate.min.js"></script>
 <script src="fulldata.js"></script>
+<script src="attend.js"></script>
 <script src="storestats.js"></script>
 <script src="storetab.js"></script>
 <script src="branches.js"></script>

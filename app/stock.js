@@ -45,7 +45,7 @@
     const d = D(); if (!d) return '';
     if (!d.stock) return '<div class="empty">حدّث برنامج الكاشير علشان المخزن يظهر هنا</div>';
     const all = items(), val = all.reduce((s, it) => s + Math.max(0, it.qty) * (it.cost || 0), 0);
-    return `<div class="grid3"><button class="mini" id="ps-inv"><b>🧾</b><span>فاتورة جديدة</span></button><button class="mini" id="ps-count"><b>📋</b><span>جرد</span></button><button class="mini" id="ps-new"><b>➕</b><span>صنف جديد</span></button></div>
+    return `<div class="qa"><button class="qa-b" id="ps-inv"><span><svg class="ti"><use href="#i-scan"/></svg></span>فاتورة جديدة</button><button class="qa-b" id="ps-count"><span><svg class="ti"><use href="#i-list"/></svg></span>جرد</button><button class="qa-b" id="ps-new"><span><svg class="ti"><use href="#i-plus"/></svg></span>صنف جديد</button></div>
       ${pendHTML()}
       <div class="card"><div class="row"><span>📦 الأصناف</span><b>${fmt(all.length)}</b></div><div class="row"><span>💰 قيمة البضاعة (بسعر الشراء)</span><b>${fmt(val)}</b></div></div>
       <div class="ps-search"><input id="ps-q" type="search" placeholder="🔍 دوّر بالاسم أو الباركود" value="${esc(q)}"><button id="ps-scan" class="ps-cam" aria-label="امسح الباركود">📷</button></div>
@@ -260,7 +260,7 @@
   document.addEventListener('click', async e => {
     const t = e.target;
     const pc = t.closest('[data-pcat]'); if (pc) { cat = pc.dataset.pcat; $('#ps-seg').innerHTML = segHTML(); $('#ps-list').innerHTML = listHTML(); return; }
-    if (t.closest('#ps-inv')) return invoice(t.closest('#ps-inv'));
+    const iv = t.closest('#ps-inv, [data-qa="inv"]'); if (iv) return invoice(iv);   // زرار المخزن أو الزرار السريع في الرئيسية
     if (t.closest('#ps-count')) return stockCount(t.closest('#ps-count'));
     if (t.closest('#ps-new')) return itemForm(null);
     if (t.closest('#ps-scan')) {

@@ -1,6 +1,6 @@
 /* service worker لنسخة الويب (mobile/web/build.js بيحط الإصدار والملفات). الصفحة نفسها من النت الأول (علشان التحديث يوصل)، والباقي من الكاش،
    والسيرفر (Supabase) مابيعديش من هنا. وكمان الإشعارات (Web Push): بيعرضها، والدوسة بتفتح التطبيق. */
-const V = 'staff-652aa57ee6', FILES = ["./","app.css","app.js","att.js","demo.js","icon-192.png","index.html","link.js","manifest.webmanifest","money.js","vendor/jsQR.js","version.js","web.js"];
+const V = 'staff-f518ef78e6', FILES = ["./","app.css","app.js","att.js","demo.js","icon-192.png","index.html","link.js","manifest.webmanifest","money.js","vendor/jsQR.js","version.js","web.js"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -11,7 +11,7 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (er) { d = { title: 'Repair Desk', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Repair Desk', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, data: { url: './' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Repair Desk', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, silent: !!d.silent, data: { url: './' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

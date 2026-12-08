@@ -71,13 +71,16 @@
   // 9) 🛒 بتتهز لما عدد الطلبات الجديدة يزيد (مش أول ما التطبيق يفتح، ولا لما تبدّل فرع)
   let lastNew = null, lastKey = '';
   function newOrders() {
-    const S = window.OwnerStore && OwnerStore.S && OwnerStore.S(); if (!S) return;
+    const S = window.OwnerStore && OwnerStore.S && OwnerStore.S(); if (!S) { const b0 = document.getElementById('t-more-n'); if (b0) b0.hidden = true; return; }
     const n = (S.orders || []).filter(o => OwnerStore.COL(o) === 'new').length;
     const f = window.Owner && Owner.full && Owner.full();
     const key = ((window.Branches && Branches.cur) ? String(Branches.cur()) : '') + (f && f.store ? ':f' : ':d');   // الفرع أو المصدر (الملخص / النسخة الكاملة) اتغيّر = بداية جديدة مش طلب جديد
     const was = key === lastKey ? lastNew : null; lastNew = n; lastKey = key;
+    // المتجر بقى جوه "المزيد" (2026-12-08): العدد على "المزيد"، والهزة عليه
+    const badge = document.getElementById('t-more-n'), on = !!document.querySelector('#tabs button[data-v="store"]:not([hidden])');
+    if (badge) { badge.hidden = !(on && n); badge.textContent = on && n ? (n > 9 ? '9+' : n) : ''; }
     if (was == null || n <= was || still()) return;
-    const ic = document.querySelector('#tabs button[data-v="store"]:not([hidden]) b'); if (!ic) return;
+    const ic = on && document.querySelector('#t-more b'); if (!ic) return;
     ic.classList.remove('mo-bell'); void ic.offsetWidth; ic.classList.add('mo-bell'); clearTimeout(ic._moT); ic._moT = setTimeout(() => ic.classList.remove('mo-bell'), 1300);
   }
   window.addEventListener('owner:data', () => setTimeout(newOrders, 0)); window.addEventListener('owner:full', () => setTimeout(newOrders, 0));

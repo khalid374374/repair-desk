@@ -35,11 +35,20 @@
   // 💰 فلوسي (2026-12-01): بيبان بس لو صاحب المحل فاتحه (D.money). الموظف من غير فلوس = من غير تبويبات زي الأول
   const hasMoney = () => !!(D && D.money);
   const topTabs = () => (isEmp() && !hasMoney()) ? '' : `<div class="vtabs"><button class="${view === 'att' ? 'on' : ''}" data-view="att">📍 حضوري</button>${isEmp() ? '' : `<button class="${view === 'orders' ? 'on' : ''}" data-view="orders">🛵 طلباتي <i>${(D.orders || []).length}</i></button>`}${hasMoney() ? `<button class="${view === 'money' ? 'on' : ''}" data-view="money">💰 فلوسي</button>` : ''}</div>`;
+  /* الشاشة بتتبني تاني بس لو حاجة اتغيّرت، وحركة الدخول بس لما تنقل بين التبويبات (خالد 2026-12-08: "بيعمل ريفرش كتير، خليه في الخلفية من غير ما يبان").
+     التحديث اللي جاي من الكاشير بيتبدّل في مكانه من غير ما الكروت تطلع من تحت تاني */
+  let lastHtml = '', lastKey = '';
+  function put(h) {
+    const m = $('#main'), key = view + '|' + tab + '|' + (D && D.kind);
+    if (h === lastHtml && m.innerHTML) return;
+    m.classList.toggle('calm', !!lastHtml && key === lastKey);
+    lastHtml = h; lastKey = key; m.innerHTML = h;
+  }
   function paint() {
     if (!D) return; header();
     if (view === 'money' && !hasMoney()) view = isEmp() ? 'att' : 'orders';   // صاحب المحل قفلها وهو فاتحها
-    if (view === 'money') { $('#main').innerHTML = topTabs() + (window.Money ? Money.html(D) : ''); return; }
-    if (isEmp() || view === 'att') { $('#main').innerHTML = topTabs() + (window.Att ? Att.html(D) : ''); return; }
+    if (view === 'money') { put(topTabs() + (window.Money ? Money.html(D) : '')); return; }
+    if (isEmp() || view === 'att') { put(topTabs() + (window.Att ? Att.html(D) : '')); return; }
     const M = mine(), Dn = done(), cash = +D.cash || 0, ow = owes();
     const cashCard = `<div class="cash${cash > 0 ? '' : ' zero'}"><small>💵 ${cash > 0 ? 'معاك للمحل' : 'مش معاك فلوس للمحل'}</small><div class="v num">${fmt(cash)}<i>ج</i></div>
       <div class="sub">${cash > 0 ? `من ${ow.length} ${ow.length === 1 ? 'طلب اتسلّم' : 'طلبات اتسلّمت'} · سلّمها للمحل وهو يعدّها` : `النهارده: ${(D.today || {}).done || 0} طلب${(D.today || {}).cash ? `، حصّلت ${fmt(D.today.cash)} ج وسلّمتهم ✓` : ''}`}</div>
@@ -49,7 +58,7 @@
     if (D.empty) list = '<div class="empty"><div class="e">⏳</div>المحل لسه مابعتش طلبات.<br>أول ما الكاشير يتفتح هتظهر هنا.</div>';
     else if (tab === 'mine') list = M.length ? `<div class="route">${M.map((o, i) => card(o, i + 1)).join('')}</div>` : '<div class="empty"><div class="e">🎉</div>مفيش طلبات معاك دلوقتي<br>أول ما المحل يجهّز طلب للتوصيل هيظهر هنا</div>';
     else list = Dn.length ? `<div class="route done-l">${Dn.map(o => `<div class="ord"><span class="stop">✓</span><div class="oc"><div class="oh"><span class="no num">W-${o.no}${o.doneAt ? ' · ' + ago(o.doneAt) : ''}</span><span class="chip done">${o.owe ? (o.hand ? '⏳ مستني الكاشير' : '💵 معاك') : o.pay === 'cash' ? '✓ اتحاسبت' : '✓ مدفوع'}</span></div><div class="mini" style="margin-top:6px"><span><b>${esc(o.cust.name)}</b> · ${esc(o.items)}</span><b class="num">${fmt(o.total)}</b></div></div></div>`).join('')}</div>` : '<div class="empty">لسه مفيش</div>';
-    $('#main').innerHTML = topTabs() + cashCard + seg + list + (D.shopPhone ? `<div class="foot">مشكلة؟ <button data-call="${esc(D.shopPhone)}">📞 كلّم المحل</button></div>` : '');
+    put(topTabs() + cashCard + seg + list + (D.shopPhone ? `<div class="foot">مشكلة؟ <button data-call="${esc(D.shopPhone)}">📞 كلّم المحل</button></div>` : ''));
   }
   function card(o, n) {
     const [cls, label] = o.st === 'out' ? ['out', '🛵 معاك في السكة'] : o.kind === 'repair' ? ['rep', '🛠 ناخد جهاز من البيت'] : ['ready', 'جاهز في المحل'];
@@ -191,8 +200,8 @@
     toast: (t, bad) => toast(t, bad),
     load: d => { const first = !D || D.kind !== d.kind; D = d; if (!D.orders) D.orders = []; if (!D.done) D.done = []; if (!D.today) D.today = { done: 0, cash: 0 }; if (first && D.kind === 'emp') view = 'att'; paint(); if (first && window.Att) Att.refreshHere(true); },   // pend بيتشال من رد الكاشير بس (onDone)
     setLive: (on, msg) => { live = on; liveMsg = msg || ''; if (D) header(); },
-    skeleton: name => { D = { name: name || '', orders: [], done: [], cash: 0, today: { done: 0, cash: 0 }, at: 0 }; header(); $('#main').innerHTML = '<div class="cash zero sk"></div><div class="seg sk" style="height:46px"></div><div class="oc sk" style="height:220px"></div><div class="oc sk" style="height:220px"></div>'; },
-    reset: () => { D = null; $('#main').innerHTML = ''; },
+    skeleton: name => { D = { name: name || '', orders: [], done: [], cash: 0, today: { done: 0, cash: 0 }, at: 0 }; header(); lastHtml = ''; $('#main').innerHTML = '<div class="cash zero sk"></div><div class="seg sk" style="height:46px"></div><div class="oc sk" style="height:220px"></div><div class="oc sk" style="height:220px"></div>'; },
+    reset: () => { D = null; lastHtml = ''; $('#main').innerHTML = ''; },
     done: onDone, attDone: (p, err, res) => window.Att && Att.done(p, err, res),
     showUpdate: j => { if ($('#h-upd')) return; const b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; b.textContent = '⬆ تحديث ' + j.version; b.onclick = () => { location.href = j.url; }; $('.top-r').prepend(b); },
     paint, askLoc, locSheet, askDone: id => askDone(byId(id)), askHand, problem: id => problem(byId(id)), data: () => D,

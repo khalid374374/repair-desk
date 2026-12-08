@@ -4,7 +4,7 @@
    - البيانات الكاملة المتشفّرة (fulldata.js) ليها قاعدة لكل فرع (rdo_fdb) علشان الأرقام ماتتلخبطش.
    - "كل الفروع" = نداء واحد (snap-sum) بأهم الأرقام لكل فرع. الإشعار بيبدأ باسم الفرع (السيرفر). */
 (function () {
-  const SLOT = ['rdo_token', 'rdo_chan', 'rdo_fkey', 'rdo_fver', 'rdo_pending', 'rdo_notes_seen', 'rdo_act', 'rdo_fdb', 'rdo_push'];
+  const SLOT = ['rdo_token', 'rdo_chan', 'rdo_fkey', 'rdo_fver', 'rdo_pending', 'rdo_notes_seen', 'rdo_act', 'rdo_fdb', 'rdo_push', 'rdo_qch'];
   const ls = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const $ = s => document.querySelector(s);

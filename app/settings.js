@@ -8,6 +8,8 @@
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const NOTIF = [['store', '🛒 طلب جديد من المتجر', 'أول ما عميل يطلب من متجر المحل'], ['close', '🔒 تقفيل الوردية وملخص اليوم', 'المفروض واتعد والزيادة أو العجز، وملخص النهارده الساعة 11 بالليل'], ['tx', '📲 تحويل ماتسجلش', 'تليفون المحافظ لقى تحويل مش في الوردية'], ['watchdown', '⚠ تليفون المحافظ واقف', 'مابعتش حاجة من نص ساعة'],
     ['appr', '🙋 طلبات الموظفين', 'سحب أو مرتجع أو مسح محتاج موافقتك'], ['low', '📦 صنف قرب يخلص', 'وصل للحد اللي حاطه في المخزن'], ['ops', '✅ نتيجة طلباتك', 'الكاشير سجّل أو رفض استلام / نقل / تعديل']];
+  // إشعارات أقل إزعاج (خالد 2026-12-08): بتوصل برضو، بس من غير صوت (gateway pushHush)
+  const QUIET = [['quiet', '🌙 هدوء بالليل', 'من 12 بالليل لـ 9 الصبح من غير صوت، ماعدا طلبات الموظفين ونتيجة طلباتك'], ['hush', '🔕 اللي للعلم بس من غير صوت', 'اللي اتسجل أوتوماتيك، ملخص آخر اليوم، والصنف اللي قرب يخلص']];
   const TABS = [['home', '🏠 الرئيسية'], ['shift', '🏪 الوردية'], ['repair', '🛠 الصيانة'], ['reports', '📊 التقارير']];
   const LOCK_MIN = [[1, 'دقيقة'], [5, '5 دقايق'], [15, '15 دقيقة'], [0, 'كل مرة']];
   const sw = (id, on) => `<button type="button" class="sw${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}"><i></i></button>`;
@@ -25,7 +27,7 @@
         ${row('Liquid Glass', 'كروت زجاجية شفافة فوق خلفية متدرجة', sw('s-glass', !!c.glass))}
         ${row('وقّف الحركة', 'من غير أنيميشن: الأرقام والنوافذ بتظهر على طول', sw('s-still', !!c.still))}</div></div>
       <div class="st-sec">🔔 الإشعارات</div>
-      <div class="card" id="s-notif">${window.RD_WEB ? `<button class="tk" id="s-wpush">🔔 <span class="t"><b>${window.Notification && Notification.permission === 'granted' ? 'الإشعارات شغالة على الآيفون ✓' : 'شغّل الإشعارات على الآيفون'}</b><small>محتاج iOS 16.4 أو أحدث، والتطبيق متضاف للشاشة الرئيسية ومفتوح منها</small></span></button>` : ''}${NOTIF.map(([k, l, s]) => row(l, s, sw('n-' + k, np[k] !== false))).join('')}<div class="st-err" id="n-err"></div></div>
+      <div class="card" id="s-notif">${window.RD_WEB ? `<button class="tk" id="s-wpush">🔔 <span class="t"><b>${window.Notification && Notification.permission === 'granted' ? 'الإشعارات شغالة على الآيفون ✓' : 'شغّل الإشعارات على الآيفون'}</b><small>محتاج iOS 16.4 أو أحدث، والتطبيق متضاف للشاشة الرئيسية ومفتوح منها</small></span></button>` : ''}${NOTIF.map(([k, l, s]) => row(l, s, sw('n-' + k, np[k] !== false))).join('')}<div class="st-sub">🔕 الصوت</div>${QUIET.map(([k, l, s]) => row(l, s, sw('n-' + k, np[k] !== false))).join('')}<div class="st-err" id="n-err"></div></div>
       <div class="st-sec">🔒 الأمان</div>
       <div class="card">${window.AppLock ? row('قفل بالبصمة', 'لما تفتح التطبيق أو ترجعله', `<span id="s-lockw">${sw('s-lock', !!lockOn)}</span>`) : ''}
         <div class="st-row col" id="s-lmrow"${lockOn ? '' : ' hidden'}><b>يقفل لو رجعتله بعد</b><div class="seg st-seg" id="s-lm">${LOCK_MIN.map(([v, l]) => `<button type="button" data-v="${v}" class="${+lm === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
@@ -56,7 +58,7 @@
       toggle('#s-glass', on => { Look.setOwn({ follow: false, glass: on }); $('#s-follow').classList.remove('on'); ownOn(); });
       toggle('#s-still', on => { Look.setOwn({ follow: false, still: on }); $('#s-follow').classList.remove('on'); ownOn(); });
     }
-    NOTIF.forEach(([k]) => toggle('#n-' + k, async on => {
+    [...NOTIF, ...QUIET].forEach(([k]) => toggle('#n-' + k, async on => {
       const np = Object.assign(read('rdo_nprefs', {}), { [k]: on });
       const r = window.OwnerLink && OwnerLink.pushPrefs ? await OwnerLink.pushPrefs(np) : { ok: true };
       if (r && r.error) { $('#n-err').textContent = r.error; return false; }

@@ -11,7 +11,7 @@
   /* ---------- فوق قايمة الصيانة: زرار الاستلام + الطلبات اللي لسه ماتسجلتش ---------- */
   function repairTop() {
     const P = window.OwnerLink ? OwnerLink.pending().filter(p => !['sell', 'stock', 'count'].includes(p.kind)) : [];   // المخزن والفاتورة في صفحة المخزن (stock.js)
-    return `<button class="add-btn" id="a-new">➕ استلام جهاز جديد</button>${P.map(p => `<div class="pend ${p.status === 'failed' ? 'bad' : ''}"><span>${p.status === 'failed' ? '⚠' : '⏳'}</span><b>${esc(KIND[p.kind] || '')}: ${esc(p.label)}<small>${p.status === 'failed' ? esc(p.error || 'الكاشير رفض الطلب') : 'مستني الكاشير يسجّله'}</small></b>${p.status === 'failed' ? `<button data-pend-x="${esc(p.id)}">✕</button>` : ''}</div>`).join('')}`;
+    return `<button class="add-row" id="a-new"><i><svg class="ti"><use href="#i-plus"/></svg></i>استلام جهاز جديد</button>${P.map(p => `<div class="pend ${p.status === 'failed' ? 'bad' : ''}"><span>${p.status === 'failed' ? '⚠' : '⏳'}</span><b>${esc(KIND[p.kind] || '')}: ${esc(p.label)}<small>${p.status === 'failed' ? esc(p.error || 'الكاشير رفض الطلب') : 'مستني الكاشير يسجّله'}</small></b>${p.status === 'failed' ? `<button data-pend-x="${esc(p.id)}">✕</button>` : ''}</div>`).join('')}`;
   }
   function ticketButtons(t) {
     if (!t.id) return '';   // بيانات #demo
@@ -48,8 +48,9 @@
 
   document.addEventListener('click', e => {
     const D = window.Owner && Owner.data();
-    if (e.target.closest('#a-new')) {
-      Owner.openSheet(intakeForm(null), e.target.closest('#a-new'));
+    const nb = e.target.closest('#a-new, [data-qa="new"]');   // زرار الصيانة أو الزرار السريع في الرئيسية
+    if (nb) {
+      Owner.openSheet(intakeForm(null), nb);
       $('#f-go').onclick = ev => { const o = read(); if (!o.dev) { $('#f-err').textContent = 'اكتب اسم الجهاز'; return; } send({ kind: 'intake', ...o }, o.dev + (o.type ? ' · ' + o.type : ''), ev.currentTarget); };
       setTimeout(() => { const i = $('[data-f="dev"]'); if (i) i.focus(); }, 350);
       return;

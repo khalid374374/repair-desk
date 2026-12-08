@@ -36,7 +36,7 @@
     let top;
     if (r && !out) {
       const k = KIND[r.kind] || KIND.ok;
-      top = `<div class="att-done"><div class="a"><i>${r.flag ? '⚠' : k[0]}</i><div><b>اتسجّلت ${t12(r.in)}</b><small>${r.kind === 'green' ? `قبل ميعادك بـ ${durM(r.min)}` : r.kind === 'late' ? `متأخر ${durM(r.min)}` : 'في ميعادك'} · ${VIA[r.via] || ''}</small>${r.flag ? `<small class="fl">⚠ ${esc(r.flag)}</small>` : ''}</div></div>
+      top = `<div class="att-done"><div class="a"><i>${r.flag ? '⚠' : k[0]}</i><div><b>اتسجّلت ${t12(r.in)}</b><small>${r.kind === 'green' ? `قبل ميعادك بـ ${durM(r.min)}` : r.kind === 'late' ? `متأخر ${durM(r.min)}` : 'في ميعادك'} · ${VIA[r.via] || ''}</small>${r.flag ? `<small class="fl">⚠ وقت ما اتسجّلت ${t12(r.in)}: ${esc(r.flag)}</small>` : ''}</div></div>
         <div class="two">${busy ? bz('') : q ? qw : `<button data-att="break">☕ بريك</button><button data-att="out">🏁 مشيت</button>`}</div></div>`;
     } else if (r && out && !r.brk) {
       // مشي خلاص (مش بريك): "انصرفت" + لو داس بالغلط يرجع
