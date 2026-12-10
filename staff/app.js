@@ -203,7 +203,8 @@
     skeleton: name => { D = { name: name || '', orders: [], done: [], cash: 0, today: { done: 0, cash: 0 }, at: 0 }; header(); lastHtml = ''; $('#main').innerHTML = '<div class="cash zero sk"></div><div class="seg sk" style="height:46px"></div><div class="oc sk" style="height:220px"></div><div class="oc sk" style="height:220px"></div>'; },
     reset: () => { D = null; lastHtml = ''; $('#main').innerHTML = ''; },
     done: onDone, attDone: (p, err, res) => window.Att && Att.done(p, err, res),
-    showUpdate: j => { if ($('#h-upd')) return; const b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; b.textContent = '⬆ تحديث ' + j.version; b.onclick = () => { location.href = j.url; }; $('.top-r').prepend(b); },
+    // من جوه التطبيق (rdupdate.js، خالد 2026-12-10)؛ ملف قديم من غير إمضاء = المتصفح زي الأول. وهو بينزّل الزرار فيه النسبة (مانكتبش عليه)
+    showUpdate: j => { let b = $('#h-upd'); if (!b) { b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; $('.top-r').prepend(b); } b.dataset.t = '⬆ تحديث ' + j.version; if (!b.classList.contains('rdu-run')) b.textContent = b.dataset.t; b.onclick = () => RdUpd.offer(j, b, () => { location.href = j.url; }); },
     paint, askLoc, locSheet, askDone: id => askDone(byId(id)), askHand, problem: id => problem(byId(id)), data: () => D,
   };
   if (DEMO && window.DEMO) Courier.load(JSON.parse(JSON.stringify(/emp/.test(Q) && window.DEMO_EMP ? window.DEMO_EMP : window.DEMO)));

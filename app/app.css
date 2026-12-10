@@ -509,3 +509,4 @@ body.light .card { border-color: var(--line); }
 .add-row i svg.ti { width: 18px; height: 18px; }
 .add-row:active { transform: scale(.98); }
 .hero-s .hk { font-size: 13px; }
+.lbl.del-parts { color: var(--or); } body.light .lbl.del-parts { color: #b45309; }   /* مسح تذكرة عليها قطع (2026-12-10) */

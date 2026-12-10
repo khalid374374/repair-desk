@@ -3,6 +3,13 @@
    زرار الرجوع في الموبايل بيقفل التفاصيل (history). البيانات من الكاشير عن طريق link.js (Owner.load)، و#demo = data.js. */
 (function () {
   const $ = s => document.querySelector(s);
+  /* خانات الأرقام (type=number) بترمي الأرقام العربي (١٥٠) خالص فالقيمة بتبقى فاضية = صفر من غير ما حد ياخد باله (المراجعة 2026-12-08،
+     اتجرّب في Electron 45: "١٥٠" = ""). بنحوّلها إنجليزي وقت الكتابة واللصق، والـ input بيوصل عادي للشاشة */
+  if (!window.__rdArDig) { window.__rdArDig = 1; document.addEventListener('beforeinput', e => {
+    const t = e.target; if (!t || t.tagName !== 'INPUT' || t.type !== 'number' || !e.data || !/[٠-٩۰-۹٫٬]/.test(e.data)) return;
+    const v = e.data.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 0x6F0).replace(/٫/g, '.').replace(/٬/g, '');
+    e.preventDefault(); document.execCommand('insertText', false, v);
+  }, true); }
   const ORDER = ['home', 'shift', 'repair', 'store', 'stock', 'reports'];
   const TITLES = { home: 'الرئيسية', shift: 'الوردية', repair: 'الصيانة', store: 'المتجر', stock: 'المخزن', reports: 'التقارير' };
   let D = null, cur = 'home', repairTab = 'processing';
@@ -628,10 +635,11 @@
     toast: (msg, bad) => { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 2600); setTimeout(() => t.remove(), 3000); },
     // نسخة جديدة من التطبيق: زرار في الراس بيفتح ملف التثبيت
     showUpdate: j => {
-      if ($('#h-upd')) return;
-      const b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; b.textContent = '⬆ تحديث'; b.title = 'نسخة ' + j.version;   // من غير رقم النسخة: كان بيزحم الراس ويكسر "الكاشير شغال" سطرين (مراجعة 2026-11-21)
-      b.onclick = () => { if (confirm('فيه نسخة جديدة (' + j.version + ')' + (j.notes ? ':\n' + j.notes : '') + '\n\nهتنزل في المتصفح، وبعدين دوس عليها وثبّتها.')) location.href = j.url; };
-      $('.top-r').prepend(b);
+      let b = $('#h-upd');
+      if (!b) { b = document.createElement('button'); b.id = 'h-upd'; b.className = 'upd'; b.textContent = '⬆ تحديث'; $('.top-r').prepend(b); }   // من غير رقم النسخة: كان بيزحم الراس ويكسر "الكاشير شغال" سطرين (مراجعة 2026-11-21)
+      b.title = 'نسخة ' + j.version;
+      // من جوه التطبيق (rdupdate.js، خالد 2026-12-10)؛ ملف قديم من غير إمضاء = المتصفح زي الأول
+      b.onclick = () => RdUpd.offer(j, b, () => { if (confirm('فيه نسخة جديدة (' + j.version + ')' + (j.notes ? ':\n' + j.notes : '') + '\n\nهتنزل في المتصفح، وبعدين دوس عليها وثبّتها.')) location.href = j.url; });
     },
     empty: msg => { D = null; document.querySelectorAll('.view').forEach(v => { v.innerHTML = `<div class="empty">${esc(msg)}</div>`; }); paintLive(); },
     setLive: v => { live = !!v; paintLive(); },

@@ -46,6 +46,13 @@
     Owner.closeSheet(); Owner.toast('📤 اتبعت للكاشير'); Owner.go('repair', op.kind === 'intake' ? 'waiting' : undefined); Owner.repaint();
   }
 
+  // موافقة / رفض طلب موظف (ret: مسح تذكرة والقطع ترجع المخزن)
+  function apprSend(id, ok, a, btn, ret) {
+    OwnerLink.submit({ kind: 'approve', rid: id, ok, ...(ret ? { retParts: true } : {}) }, (ok ? '✓ موافقة: ' : '✕ رفض: ') + a.title + (ret ? ' (القطع رجعت المخزن)' : '')).then(r => {
+      if (r.error) { btn.disabled = false; Owner.toast(r.error, true); return; }
+      (window.__aprSent = window.__aprSent || {})[id] = 1; Owner.toast(ok ? '📤 الموافقة اتبعتت للكاشير' : '📤 الرفض اتبعت'); Owner.repaint();
+    });
+  }
   document.addEventListener('click', e => {
     const D = window.Owner && Owner.data();
     const nb = e.target.closest('#a-new, [data-qa="new"]');   // زرار الصيانة أو الزرار السريع في الرئيسية
@@ -59,11 +66,23 @@
     if (ap && D) {   // طلب موظف: الموافقة بتتبعت للكاشير زي أي طلب، وهو اللي بيسجّل
       const ok = !!ap.dataset.apr, id = ap.dataset.apr || ap.dataset.apn, a = (D.approvals || []).find(x => x.id === id); if (!a) return;
       if (!ok && !confirm('ترفض: ' + a.title + '؟')) return;
+      /* مسح تذكرة اتصرف عليها قطع من المخزن (خالد 2026-12-10، الموك أب): القطع ترجع المخزن ولا تفضل مصروفة */
+      if (ok && a.kind === 'delTicket' && Array.isArray(a.parts) && a.parts.length) {
+        Owner.openSheet(`<button class="x" id="sh-x">✕</button><h3>🗑 موافقة على مسح التذكرة</h3><div class="lbl">${esc(a.title)}${a.by ? ' — طلب: ' + esc(a.by) : ''}</div>
+          <div class="lbl del-parts" style="margin-top:10px">⚠ اتصرف عليها من المخزن: ${esc(a.parts.join('، '))}</div>
+          <div class="card" style="margin-top:12px"><button class="tk" data-aprret="1" data-aprid="${esc(id)}">↩️ <span class="t"><b>امسح والقطع ترجع المخزن</b><small>القطعة ماتركبتش</small></span></button>
+          <button class="tk" data-aprret="0" data-aprid="${esc(id)}">📦 <span class="t"><b>امسح والقطع تفضل مصروفة</b><small>القطعة اتركبت أو باظت</small></span></button></div>`, ap);
+        return;
+      }
       ap.disabled = true;
-      OwnerLink.submit({ kind: 'approve', rid: id, ok }, (ok ? '✓ موافقة: ' : '✕ رفض: ') + a.title).then(r => {
-        if (r.error) { ap.disabled = false; Owner.toast(r.error, true); return; }
-        (window.__aprSent = window.__aprSent || {})[id] = 1; Owner.toast(ok ? '📤 الموافقة اتبعتت للكاشير' : '📤 الرفض اتبعت'); Owner.repaint();
-      });
+      apprSend(id, ok, a, ap);
+      return;
+    }
+    const rp = e.target.closest('[data-aprret]');
+    if (rp && D) {
+      const id = rp.dataset.aprid, a = (D.approvals || []).find(x => x.id === id); if (!a) { Owner.closeSheet(); return; }
+      rp.disabled = true; Owner.closeSheet();
+      apprSend(id, true, a, rp, rp.dataset.aprret === '1');
       return;
     }
     const wa = e.target.closest('[data-wa]');
