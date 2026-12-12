@@ -1002,3 +1002,7 @@ html.dk .timer.soon { background: #2a1f4a; color: #d4c2ff; }
 @media (prefers-reduced-motion: reduce) { .btn.sending .pl, .od-i, [data-fav].hpop, [data-fav].hpop::after, .trk .jst i, .trk .jst b, .bk-me::before, .bk-me::after { animation: none !important; } .bk-me::before, .bk-me::after { display: none; } .fsr { transition: none; } }
 /* الحركات اللي برّه الشاشة واقفة (zz من store.js pzScan)، وبتكمل من نفس مكانها لما ترجع */
 .pst.zz, .pst.zz *, .pst.zz *::before, .pst.zz *::after, .ld.zz::after { animation-play-state: paused !important; }
+/* رد المحل على التقييم: باسم المحل ولوجو صغير بدل "رد المحل" (خالد 2026-12-12) */
+.rv-rp b.rv-rpn { display: flex; align-items: center; gap: 7px; }
+.rv-rpl { width: 22px; height: 22px; border-radius: 7px; flex: none; display: grid; place-items: center; overflow: hidden; font-size: 13px; background: var(--card, #fff); box-shadow: 0 1px 4px #0002; }
+.rv-rpl img { width: 100%; height: 100%; object-fit: cover; display: block; }

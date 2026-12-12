@@ -493,7 +493,7 @@
       .then(function (j) { var had = JSON.stringify(REV); REV = j && j.p ? j : { p: {} }; if (JSON.stringify(REV) !== had && /^#\/(p\/|$|c\/|q\/|reviews)/.test(location.hash || '#/')) refresh(); }).catch(function () {});
   }
   function revLine(id) { var r = revOf(id); return r ? '<button type="button" class="rate" data-rev>' + starsHTML(r.a) + ' <b class="num">' + r.a + '</b> <span>(<span class="num">' + r.n + '</span> ' + (r.n > 10 ? 'تقييم' : r.n > 2 ? 'تقييمات' : 'تقييم') + ')</span></button>' : ''; }
-  function revCard(x) { return '<div class="rv"><div class="rv-h"><b>' + esc(x.n || 'عميل') + ' <small>✓ اشترى من المحل</small></b>' + starsHTML(x.s) + '</div>' + (x.t ? '<p>' + esc(x.t) + '</p>' : '') + '<small class="rv-d">' + new Date(x.at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small>' + (x.rp ? '<div class="rv-rp"><b>💬 رد المحل</b>' + esc(x.rp) + '</div>' : '') + '</div>'; }
+  function revCard(x) { return '<div class="rv"><div class="rv-h"><b>' + esc(x.n || 'عميل') + ' <small>✓ اشترى من المحل</small></b>' + starsHTML(x.s) + '</div>' + (x.t ? '<p>' + esc(x.t) + '</p>' : '') + '<small class="rv-d">' + new Date(x.at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small>' + (x.rp ? '<div class="rv-rp"><b class="rv-rpn"><span class="rv-rpl">' + logoHTML() + '</span>' + esc(C.shop.name || 'المحل') + '</b>' + esc(x.rp) + '</div>' : '') + '</div>'; }
   /* ===== تقييم المحل كله (خالد 2026-11-21): المتوسط والتوزيع والمميزات وآراء الزباين، في الرئيسية وصفحة #/reviews ===== */
   var SHOP_TAGS = [['resp', '👍 تعامل محترم'], ['fast', '⚡ سرعة'], ['price', '💰 أسعار كويسة'], ['del', '🛵 التوصيل'], ['fix', '🔧 جودة الصيانة'], ['pack', '📦 التغليف']];
   var KIND_N = { order: 'طلب من المتجر', repair: 'صيانة', bill: 'دفع فاتورة', trade: 'بدّل موبايله', ask: 'استشارة' };
@@ -509,7 +509,7 @@
   function shopCard(x) {
     return '<div class="rv"><div class="rv-h"><b>' + esc(x.n || 'عميل') + ' <small>✓ عميل فعلًا' + (KIND_N[x.k] ? ' (' + KIND_N[x.k] + ')' : '') + '</small></b>' + starsHTML(x.s) + '</div>'
       + ((x.g || []).length ? '<div class="sr-mini">' + x.g.map(function (k) { return '<span>' + tagN(k) + '</span>'; }).join('') + '</div>' : '')
-      + (x.t ? '<p>' + esc(x.t) + '</p>' : '') + '<small class="rv-d">' + new Date(x.at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small>' + (x.rp ? '<div class="rv-rp"><b>💬 رد المحل</b>' + esc(x.rp) + '</div>' : '') + '</div>';
+      + (x.t ? '<p>' + esc(x.t) + '</p>' : '') + '<small class="rv-d">' + new Date(x.at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) + '</small>' + (x.rp ? '<div class="rv-rp"><b class="rv-rpn"><span class="rv-rpl">' + logoHTML() + '</span>' + esc(C.shop.name || 'المحل') + '</b>' + esc(x.rp) + '</div>' : '') + '</div>';
   }
   function shopRevHome() {
     var r = shopRev(); if (!r) return '';
