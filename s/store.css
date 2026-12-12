@@ -1006,3 +1006,6 @@ html.dk .timer.soon { background: #2a1f4a; color: #d4c2ff; }
 .rv-rp b.rv-rpn { display: flex; align-items: center; gap: 7px; }
 .rv-rpl { width: 22px; height: 22px; border-radius: 7px; flex: none; display: grid; place-items: center; overflow: hidden; font-size: 13px; background: var(--card, #fff); box-shadow: 0 1px 4px #0002; }
 .rv-rpl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* الكروت اللي برّه الشاشة مابتترسمش لحد ما تقرّب (خالد 2026-12-12: قسم 150 منتج على موبايل ضعيف كان بيعلّق 1.2 ثانية، بقى 0.3). --pch = طول أول كارت (store.js pchFit) */
+.grid > .pc { content-visibility: auto; contain-intrinsic-block-size: auto var(--pch, 280px); }

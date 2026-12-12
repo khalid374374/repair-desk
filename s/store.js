@@ -260,7 +260,10 @@
     FSR_IO.observe(sf);
   }
   var TRK_SEEN = {};   // 6) آخر خطوة اتشافت لكل طلب (الخطوات الجديدة بس بتتعلّم بحركة)
-  function shell(html, on, noNav) { clearTimers(); app.className = noNav ? '' : 'has-nav'; app.innerHTML = dbarHTML(on) + '<div class="page' + (QUIET ? ' still' : '') + '">' + html + '</div>' + navHTML(on, noNav); badge(); tickTimers(); installMaybe(); markLoading(app); adPick(); rowNav(app); srchBind(); odoScan(); fsrBind(); }
+  /* سرعة الأقسام والبحث على موبايل ضعيف (خالد 2026-12-12، اختبار store-heavy): الكروت اللي برّه الشاشة مابتترسمش لحد ما تقرّب (content-visibility في store.css)،
+     ومكانها بيتحسب بطول أول كارت (--pch) علشان شريط السكرول مايتنططش */
+  function pchFit() { [].forEach.call(app.querySelectorAll('.grid'), function (g) { var c = g.querySelector(':scope > .pc'); if (c) { var h = c.getBoundingClientRect().height; if (h > 40) g.style.setProperty('--pch', Math.round(h) + 'px'); } }); }
+  function shell(html, on, noNav) { clearTimers(); app.className = noNav ? '' : 'has-nav'; app.innerHTML = dbarHTML(on) + '<div class="page' + (QUIET ? ' still' : '') + '">' + html + '</div>' + navHTML(on, noNav); badge(); tickTimers(); installMaybe(); markLoading(app); adPick(); rowNav(app); requestAnimationFrame(pchFit); srchBind(); odoScan(); fsrBind(); }
   /* ===== الكمبيوتر (خالد 2026-11-26، الدمج بين فكرة 1 و3، tests/ui/shots/store-pc-*.png): كل حاجة هنا بتظهر على 1100+ بس (store.css)، والموبايل زي ما هو.
      الإعدادات من الكاشير (شكل المتجر ← 💻 الكمبيوتر): C.th.pc بعد theme.js clean ===== */
   var PC_DEF = { bar: true, an: true, ln: true, hero: 'side', sd: [{ k: 'auto' }, { k: 'auto' }], why: true, wy: [], row: 'scroll', wd: { k: 'off' } };
@@ -363,6 +366,7 @@
     });
   }
   window.addEventListener('resize', function () { clearTimeout(pvFit.t); pvFit.t = setTimeout(pvFit, 120); });
+  window.addEventListener('resize', function () { clearTimeout(pchFit.t); pchFit.t = setTimeout(pchFit, 150); });   // لف الموبايل: الكروت بيتغيّر طولها
   function pcAdPick(a, used, hl) {
     hl = hl || [];   // hl: المنتجات اللي اتحذفت من المكان ده (bn.hid.s / .w)
     if (!a || a.k === 'off') return null;
@@ -413,7 +417,7 @@
       var upd = function () { var max = sc.scrollWidth - sc.clientWidth, x = Math.abs(sc.scrollLeft); pv.disabled = x < 4; nx.disabled = x > max - 4 || max < 4; };
       var go = function (d) { sc.scrollBy({ left: d * Math.max(200, sc.clientWidth * 0.8), behavior: 'smooth' }); };   // RTL: "اللي بعده" ناحية الشمال (سالب)
       pv.onclick = function () { go(1); }; nx.onclick = function () { go(-1); };
-      sc.addEventListener('scroll', upd, { passive: true }); upd(); setTimeout(upd, 400);
+      sc.addEventListener('scroll', upd, { passive: true }); requestAnimationFrame(upd); setTimeout(upd, 400);   // في الفريم الجاي: قراية المقاسات بعد ما كل الصفوف تتكتب (كانت بتحسب الصفحة من الأول مع كل صف)
       rowWheel(row, sc);
     });
     // "ممكن يعجبك كمان" (صفحة المنتج والسلة، 2026-11-27: آخر كارت كان بيتقص على الكمبيوتر): نفس صف الرئيسية، وعدد الكروت على قد العرض
@@ -834,15 +838,22 @@
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1); if (cur[j] < mn) mn = cur[j]; } if (mn > cap) return cap + 1; pp = prev; prev = cur; }
     return prev[b.length];
   }
+  /* سرعة البحث على موبايل ضعيف (خالد 2026-12-12، اختبار store-heavy: 180 نتيجة من 900 منتج = 1.3 ثانية): نفس الكلمات بتتكرر في منتجات كتير،
+     فمسافة الغلطة (lev) لكل كلمة × كلمة بتتحسب مرة واحدة، والمرادفات القريبة من الكلمة بتتدوّر مرة لكل كلمة مش لكل منتج */
+  var LEVC = {}, LEVN = 0, SYNF = {};
+  function levC(a, b, cap) { var k = a + '|' + b + '|' + cap, v = LEVC[k]; if (v === undefined) { if (++LEVN > 60000) { LEVC = {}; LEVN = 0; } v = LEVC[k] = lev(a, b, cap); } return v; }
+  function synNear(w, cap) { var k = w + '|' + cap; if (SYNF[k]) return SYNF[k]; var out = [];
+    for (var key in SYNMAP) { if (Math.abs(key.length - w.length) > cap || (w.length <= 3 && key.length <= 3) || lev(w, key, cap) > cap) continue; out.push([key, SYNMAP[key]]); }
+    return (SYNF[k] = out); }
   // درجة الكلمة في نص المنتج (tokens) + الكلمة اللي اتصلّحت لو جت من غلطة
   function wordHit(w, toks) {
     var best = 0, fix = '', syn = SYNMAP[w] || null, num = /^\d+$/.test(w), cap = num ? 0 : w.length >= 7 ? 2 : w.length >= 3 ? 1 : 0;
     for (var i = 0; i < toks.length; i++) { var t = toks[i], sc = 0, f = '';
       if (t === w) sc = 10; else if (syn && syn.indexOf(t) >= 0) sc = 9; else if (num) sc = 0; else if (w.length >= 2 && t.indexOf(w) === 0) sc = 7; else if (w.length >= 3 && t.indexOf(w) > 0) sc = 5;
-      else if (cap && t.length >= 3 && (w.length > 3 || t.length > 3)) { var d = lev(w, t, cap); if (d <= cap) { sc = 4 - d; f = t; } }   // كلمة من 3 حروف: غلطة مع كلمة أطول بس (opo ← oppo)
+      else if (cap && t.length >= 3 && (w.length > 3 || t.length > 3)) { var d = levC(w, t, cap); if (d <= cap) { sc = 4 - d; f = t; } }   // كلمة من 3 حروف: غلطة مع كلمة أطول بس (opo ← oppo)
       if (sc > best) { best = sc; fix = f; } }
     // غلطة في كلمة ليها مرادف (ايفوم ← ايفون = iphone)
-    if (!best && cap) { for (var key in SYNMAP) { if (Math.abs(key.length - w.length) > cap || (w.length <= 3 && key.length <= 3) || lev(w, key, cap) > cap) continue; var g = SYNMAP[key]; for (var j = 0; j < toks.length; j++) if (g.indexOf(toks[j]) >= 0) return { sc: 6, fix: key }; } }
+    if (!best && cap) { var near = synNear(w, cap); for (var z = 0; z < near.length; z++) { var g = near[z][1]; for (var j = 0; j < toks.length; j++) if (g.indexOf(toks[j]) >= 0) return { sc: 6, fix: near[z][0] }; } }
     return { sc: best, fix: fix };
   }
   /* البحث بالموديل (خالد 2026-11-27: "لو كتبت ايفون 13 يجبلي كل حاجة تخصه، وطبّق ده على كله"):
